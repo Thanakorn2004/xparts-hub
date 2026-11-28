@@ -2,83 +2,49 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>Admin | XParts Hub</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>จัดการระบบ | XParts Hub</title>
   <meta name="robots" content="noindex, nofollow">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { theme: { extend: { colors: { 'x-green': '#caff04', 'x-red': '#ff003c' } } } };
-  </script>
+  <meta name="theme-color" content="#0f172a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <style>
-    .thumb { width:64px; height:64px; object-fit:contain; background:#fff; flex-shrink:0; }
-  </style>
+  <link rel="stylesheet" href="admin.css">
 </head>
-<body class="bg-halftone min-h-screen pb-20">
-  <header class="bg-zinc-950 border-b-4 border-x-green sticky top-0 z-50">
-    <div class="container mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
-      <a href="index.html" class="font-x text-4xl italic font-bold"><span class="text-white">XPARTS</span><span class="c-x-green ml-1">HUB</span></a>
-      <nav class="flex gap-2 items-center">
-        <a href="index.html" class="slanted bg-zinc-800 text-white font-x text-xl px-5 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700">HOME</a>
-        <span class="slanted bg-x-green text-black font-x text-xl px-5 pt-2 pb-1 border-2 border-black">ADMIN PANEL</span>
-        <a href="#" id="logout-btn" class="slanted bg-x-red text-white font-x text-xl px-5 pt-2 pb-1 border-2 border-black hover:bg-black">LOGOUT</a>
-      </nav>
+<body class="admin">
+  <a class="skip-link" href="#admin-root">ข้ามไปยังเนื้อหา</a>
+  <header class="adm-top">
+    <div class="adm-top__row">
+      <button class="btn btn--ghost btn--sm adm-menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="adm-side">☰ เมนู</button>
+      <a class="brand" href="index.html"><span class="brand__mark" aria-hidden="true">X</span><span class="brand__name">XParts Hub<small>ระบบจัดการ</small></span></a>
+      <span class="adm-top__sp"></span>
+      <span class="adm-user" id="current-user" title="ผู้ใช้ที่ล็อกอิน"></span>
+      <a class="btn btn--ghost btn--sm" href="index.html" target="_blank" rel="noopener">ดูหน้าเว็บ</a>
+      <button class="btn btn--ghost btn--sm" id="logout-btn" type="button">ออกจากระบบ</button>
     </div>
   </header>
 
-  <main class="container mx-auto px-4 mt-8 max-w-6xl space-y-8">
-    <section class="box-cut bg-zinc-950 text-white p-7 md:p-10 border-l-8 border-x-green">
-      <p class="text-xs tracking-[4px] text-zinc-500">XPARTS MANAGEMENT SYSTEM</p>
-      <h1 class="font-x text-5xl md:text-7xl italic">DATABASE <span class="c-x-green">MANAGER</span></h1>
-      <p class="text-zinc-400 font-bold">จัดการข้อมูลเบย์เบลด ชิ้นส่วน และหมวดหมู่ที่จะแสดงบนหน้าเว็บ</p>
-      <p class="text-xs text-zinc-500 mt-3">STORAGE: <span id="storage-mode" class="text-x-green font-bold"></span> &middot; USER: <span id="current-user" class="text-x-green font-bold">-</span></p>
-      <p class="text-[10px] text-zinc-600 mt-1">SERVER VERSION: <span id="server-version">-</span></p>
-      <p id="backup-bar" class="hidden text-xs mt-3 font-bold">
-        <a href="/api/backup" class="c-x-green underline">⬇ ดาวน์โหลดข้อมูลสำรอง (JSON)</a>
-        <span class="text-zinc-600 mx-2">|</span>
-        <label class="c-x-green underline cursor-pointer">⬆ กู้คืนจากไฟล์สำรอง<input id="restore-file" type="file" accept=".json,application/json" class="hidden"></label>
-      </p>
-    </section>
-
-    <div id="admin-tabs" class="flex flex-wrap gap-2"></div>
-    <div id="admin-root"></div>
-  </main>
+  <div class="adm-shell">
+    <aside class="adm-side" id="adm-side" aria-label="เมนูจัดการ">
+      <div id="admin-tabs"></div>
+      <div class="adm-side__foot">ฐานข้อมูล: <b id="storage-mode">-</b><br>เวอร์ชันเซิร์ฟเวอร์: <span id="server-version">-</span></div>
+    </aside>
+    <main class="adm-main" id="admin-root" tabindex="-1"></main>
+  </div>
+  <div class="adm-toasts" id="toasts" aria-live="polite"></div>
 
   <script src="auth.js"></script>
   <script src="store.js"></script>
   <script>
-    XPartsAuth.guard().then(function (u) {
-      document.getElementById('current-user').textContent = u.email || 'admin';
-    });
-    document.getElementById('storage-mode').textContent =
-      (location.protocol === 'http:' || location.protocol === 'https:') ? 'SERVER (JSON files)' : 'LOCAL (เบราว์เซอร์นี้เท่านั้น)';
-    if (location.protocol === 'http:' || location.protocol === 'https:') {
-      fetch('/api/version').then(function (r) { return r.json(); }).then(function (v) {
-        document.getElementById('server-version').textContent = v.version;
-      }).catch(function () { document.getElementById('server-version').textContent = 'เก่ามาก (ไม่มี /api/version)'; });
-    } else {
-      document.getElementById('server-version').textContent = '-';
-    }
-    if (location.protocol === 'http:' || location.protocol === 'https:') {
-      document.getElementById('backup-bar').classList.remove('hidden');
-      document.getElementById('restore-file').addEventListener('change', function (e) {
-        var f = e.target.files && e.target.files[0];
-        e.target.value = '';
-        if (!f) return;
-        f.text().then(function (t) {
-          var data;
-          try { data = JSON.parse(t); } catch (err) { alert('ไฟล์นี้ไม่ใช่ JSON ที่ถูกต้อง'); return; }
-          if (!confirm('กู้คืนจากไฟล์สำรอง? ข้อมูลหมวดที่อยู่ในไฟล์จะถูกแทนที่ทั้งหมด (รูปภาพที่อัปโหลดไว้ไม่รวมในไฟล์สำรอง)')) return;
-          fetch('/api/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-            .then(function (r) { return r.json().then(function (v) { if (!r.ok) throw new Error(v.error || 'กู้คืนไม่สำเร็จ'); return v; }); })
-            .then(function (v) { alert('กู้คืนแล้ว: ' + v.restored.join(', ')); location.reload(); })
-            .catch(function (err) { alert(err.message); });
-        });
-      });
-    }
-    document.getElementById('logout-btn').addEventListener('click', function (e) {
-      e.preventDefault();
-      XPartsAuth.logout().then(function () { location.href = 'login.html'; });
+    XPartsAuth.guard().then(function (u) { document.getElementById('current-user').textContent = u.email || 'admin'; });
+    var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+    document.getElementById('storage-mode').textContent = isHttp ? 'MongoDB Atlas' : 'ในเบราว์เซอร์นี้เท่านั้น';
+    if (isHttp) fetch('/api/version').then(function (r) { return r.json(); }).then(function (v) { document.getElementById('server-version').textContent = v.version; })
+      .catch(function () { document.getElementById('server-version').textContent = 'ไม่ทราบ'; });
+    document.getElementById('logout-btn').addEventListener('click', function () { XPartsAuth.logout().then(function () { location.href = 'login.html'; }); });
+    document.getElementById('menu-btn').addEventListener('click', function () {
+      var s = document.getElementById('adm-side'), o = s.classList.toggle('open'); this.setAttribute('aria-expanded', o);
     });
   </script>
   <script src="admin.js"></script>

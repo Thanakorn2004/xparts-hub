@@ -11,109 +11,113 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://xparts-hub.onrender.com/search.html">
   <meta name="twitter:card" content="summary">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { theme: { extend: { colors: { 'x-green': '#caff04', 'x-red': '#ff003c', 'x-dark': '#09090b' } } } };
-  </script>
+  <meta name="theme-color" content="#0f172a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  
 </head>
-<body class="bg-halftone min-h-screen pb-20">
-  <header class="bg-zinc-950 border-b-4 border-x-green sticky top-0 z-50">
-    <div class="container mx-auto px-4 py-3 flex flex-col xl:flex-row items-center justify-between gap-4">
-      <a href="index.html" class="flex items-center gap-3">
-        <div class="font-x text-4xl italic font-bold flex">
-          <span class="text-white text-shadow-none">XPARTS</span><span class="c-x-green ml-1 transform scale-110 text-shadow-none">HUB</span>
-        </div>
-        <span class="hidden md:block text-[10px] text-zinc-500 tracking-[3px] font-bold">BEYBLADE X DATABASE</span>
-      </a>
-      <nav class="flex flex-wrap justify-center gap-2 items-center">
-        <a href="index.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">HOME</a>
-        <a href="about.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">ABOUT X</a>
-        <a href="beyblades.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">BEYBLADE</a>
-        <a href="blade.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">BLADE</a>
-        <a href="ratchet.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">RATCHET</a>
-        <a href="bit.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">BIT</a>
-        <a href="rules.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">RULES</a>
-        <a href="search.html" class="slanted bg-x-green text-black font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-black">SEARCH</a>
-        <a href="login.html" id="nav-login" class="slanted bg-x-red text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-black hover:bg-white hover:text-black transition-colors">LOGIN</a>
+<body>
+  <a class="skip-link" href="#main">ข้ามไปยังเนื้อหา</a>
+  <header class="site-header" id="site-header">
+    <div class="container site-header__row">
+      <a class="brand" href="index.html" aria-label="XParts Hub หน้าแรก"><span class="brand__mark" aria-hidden="true">X</span><span class="brand__name">XParts Hub<small>ฐานข้อมูล Beyblade X</small></span></a>
+      <button class="burger" type="button" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="main-nav"><span></span></button>
+      <nav class="nav" id="main-nav" aria-label="เมนูหลัก">
+        <a href="index.html">หน้าแรก<small>Home</small></a>
+        <a href="about.html">รู้จัก Beyblade X<small>About</small></a>
+        <a href="beyblades.html">เบย์เบลด<small>Beyblade</small></a>
+        <a href="blade.html">ชิ้นส่วน<small>Parts</small></a>
+        <a href="rules.html">กติกา<small>Rules</small></a>
       </nav>
+      <div class="header-tools"><form class="header-search" action="search.html" method="get" role="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" name="q" placeholder="ค้นหาเบย์ ชิ้นส่วน…" aria-label="ค้นหาเบย์เบลดและชิ้นส่วน" autocomplete="off"></form><a class="admin-link" href="login.html" data-admin-link>สำหรับผู้ดูแล</a></div>
+      <div class="mobile-tools"><form class="header-search" action="search.html" method="get" role="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" name="q" placeholder="ค้นหาเบย์ ชิ้นส่วน…" aria-label="ค้นหาเบย์เบลดและชิ้นส่วน" autocomplete="off"></form><a class="admin-link" href="login.html" data-admin-link>สำหรับผู้ดูแล</a></div>
     </div>
   </header>
 
-  <main class="container mx-auto px-4 mt-8 max-w-6xl relative space-y-10">
+  <main id="main" class="container">
 
-    <div class="text-center">
-      <h2 class="font-x text-5xl md:text-6xl italic text-shadow-none">SEARCH</h2>
-      <p class="font-bold text-white bg-black inline-block px-4 py-1 box-cut mt-2">ค้นหาเบย์เบลดและชิ้นส่วนทุกประเภทจากฐานข้อมูล</p>
+    <div class="page-head">
+      <h1>ค้นหา (Search)</h1>
+      <p class="lead">พิมพ์ชื่อหรือรหัสสินค้า เพื่อค้นหาเบย์เบลดและชิ้นส่วนทั้งหมดในครั้งเดียว</p>
     </div>
-    <div class="bg-white border-[3px] border-black box-cut p-6 max-w-3xl mx-auto">
-      <div class="flex flex-col md:flex-row gap-3">
-        <input id="search-input" type="text" placeholder="พิมพ์ชื่อ เช่น Dran, 3-60, Flat..." class="field flex-1 border-2 border-black p-3 font-bold">
-        <select id="search-col" class="field border-2 border-black p-3 bg-white font-bold">
-          <option value="all">ทุกประเภท</option>
-          <option value="beys">Beyblade</option>
-          <option value="blades">Blade</option>
-          <option value="ratchets">Ratchet</option>
-          <option value="bits">Bit</option>
-        </select>
-      </div>
-      <p id="search-status" class="text-xs text-zinc-500 font-bold mt-3">พิมพ์เพื่อค้นหาจากฐานข้อมูลทั้งหมด</p>
+    <div class="search-hero" style="margin-top:24px" role="search">
+      <div class="searchbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="search-input" class="input" type="search" placeholder="พิมพ์ชื่อหรือรหัส เช่น Dran, 3-60, Flat" aria-label="คำค้นหา" autocomplete="off"></div>
+      <div id="search-scopes" class="chips" role="group" aria-label="ค้นหาในหมวด"></div>
+      <p id="search-status" class="result-bar" role="status" aria-live="polite"></p>
     </div>
-    <div id="search-results" class="space-y-10"></div>
+    <div id="search-results" style="margin-top:28px"></div>
   </main>
 
-  <footer class="bg-black text-zinc-400 py-8 mt-16 border-t-8 border-x-red text-center">
-    <div class="font-x text-3xl text-white mb-2 italic text-shadow-none">XPARTS <span class="c-x-green">HUB</span></div>
-    <p class="text-[10px] font-bold">BEYBLADE X DATABASE &middot; EDUCATION PROJECT</p>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__row">
+        <a class="brand" href="index.html"><span class="brand__mark" aria-hidden="true">X</span><span class="brand__name">XParts Hub<small>ฐานข้อมูล Beyblade X</small></span></a>
+        <nav aria-label="ลิงก์ท้ายเว็บ">
+          <a href="beyblades.html">เบย์เบลด (Beyblade)</a><a href="blade.html">ใบมีด (Blade)</a><a href="ratchet.html">แกนกลาง (Ratchet)</a>
+          <a href="bit.html">ปลายแกน (Bit)</a><a href="rules.html">กติกา (Rules)</a><a href="search.html">ค้นหา (Search)</a>
+        </nav>
+      </div>
+      <p>โครงงานเพื่อการศึกษา · ข้อมูลอ้างอิงจากสื่อทางการของ Takara Tomy, Hasbro และ WBO</p>
+    </div>
   </footer>
 
   <script src="store.js"></script>
   <script src="auth.js"></script>
-  <script>
-    // Swap LOGIN -> ADMIN when already logged in.
-    XPartsAuth.me().then(function () {
-      var b = document.getElementById('nav-login');
-      if (b) { b.textContent = 'ADMIN'; b.href = 'admin.html'; }
-    }).catch(function () {});
-  </script>
+  <script src="ui.js"></script>
   <script>
   (function () {
-    var LABELS = { beys: 'BEYBLADE', blades: 'BLADE', ratchets: 'RATCHET', bits: 'BIT' };
+    var DB = window.XPartsDB, esc = DB.esc;
+    var LABELS = { beys: 'เบย์เบลด (Beyblade)', blades: 'ใบมีด (Blade)', ratchets: 'แกนกลาง (Ratchet)', bits: 'ปลายแกน (Bit)' };
     var input = document.getElementById('search-input');
-    var colSel = document.getElementById('search-col');
+    var scopesEl = document.getElementById('search-scopes');
     var out = document.getElementById('search-results');
     var status = document.getElementById('search-status');
-    var timer = null;
+    var scope = 'all', data = {}, timer = null, loaded = false;
+    input.value = new URLSearchParams(location.search).get('q') || '';
 
-    function run() {
-      var q = input.value.trim().toLowerCase();
-      var which = colSel.value === 'all' ? Object.keys(LABELS) : [colSel.value];
-      Promise.all(which.map(function (c) { return window.XPartsDB.col(c).all().then(function (rows) { return { col: c, rows: rows }; }); }))
-        .then(function (groups) {
-          var total = 0, html = '';
-          groups.forEach(function (g) {
-            var rows = g.rows.filter(function (x) {
-              if (!q) return true;
-              // match on the name only (not description / type)
-              return String(x.name || '').toLowerCase().indexOf(q) >= 0;
-            });
-            total += rows.length;
-            if (rows.length) {
-              html += '<div><h3 class="font-x text-3xl border-b-[3px] border-black pb-2 mb-4">' + LABELS[g.col] +
-                ' <span class="c-x-red">(' + rows.length + ')</span></h3>' +
-                '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">' +
-                rows.map(function (x) { return window.XPartsDB.card(x, x.type || LABELS[g.col]); }).join('') + '</div></div>';
-            }
-          });
-          out.innerHTML = total ? html : window.XPartsDB.empty(q ? 'ไม่พบข้อมูลที่ตรงกับ "' + window.XPartsDB.esc(q) + '"' : 'ยังไม่มีข้อมูลในระบบ');
-          status.textContent = 'พบ ' + total + ' รายการ';
-        });
+    function hit(x, q) {
+      return String(x.name || '').toLowerCase().indexOf(q) >= 0 || String(x.productCode || '').toLowerCase().indexOf(q) >= 0;
     }
-    input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 250); });
-    colSel.addEventListener('change', run);
-    window.addEventListener('xparts:changed', run);
-    run();
+    function draw() {
+      if (!loaded) return;
+      var q = input.value.trim().toLowerCase();
+      var keys = Object.keys(LABELS);
+      var matched = {}, total = 0;
+      keys.forEach(function (k) { matched[k] = (data[k] || []).filter(function (x) { return !q || hit(x, q); }); total += matched[k].length; });
+      scopesEl.innerHTML = ['all'].concat(keys).map(function (k) {
+        var n = k === 'all' ? total : matched[k].length;
+        return '<button type="button" class="chip" data-scope="' + k + '" aria-pressed="' + (k === scope) + '">' + esc(k === 'all' ? 'ทั้งหมด' : LABELS[k]) + ' <span class="chip__n">' + n + '</span></button>';
+      }).join('');
+      var shownKeys = scope === 'all' ? keys : [scope];
+      var shownTotal = shownKeys.reduce(function (s, k) { return s + matched[k].length; }, 0);
+      status.innerHTML = q ? 'พบ <b>' + shownTotal + '</b> รายการสำหรับ "' + esc(input.value.trim()) + '"' : 'แสดงทุกรายการ <b>' + shownTotal + '</b> รายการ — พิมพ์เพื่อกรอง';
+      var html = '';
+      shownKeys.forEach(function (k) {
+        if (!matched[k].length) return;
+        html += '<section class="result-group"><h2>' + esc(LABELS[k]) + ' <small>' + matched[k].length + ' รายการ</small></h2><div class="grid-cards">' +
+          matched[k].map(function (x) { return DB.card(x, x.type); }).join('') + '</div></section>';
+      });
+      out.innerHTML = html || DB.empty(q ? 'ลองตรวจตัวสะกด หรือค้นด้วยบางส่วนของชื่อ เช่น "dran"' : 'ผู้ดูแลเพิ่มข้อมูลได้จากหน้าระบบจัดการ', q ? 'ไม่พบข้อมูลที่ตรงกับ "' + input.value.trim() + '"' : 'ยังไม่มีข้อมูลในระบบ');
+    }
+    function load() {
+      return Promise.all(Object.keys(LABELS).map(function (c) { return DB.col(c).all().then(function (rows) { data[c] = rows; }); }))
+        .then(function () { loaded = true; draw(); })
+        .catch(function () { out.innerHTML = DB.empty('ลองรีเฟรชหน้านี้อีกครั้ง', 'โหลดข้อมูลไม่สำเร็จ'); });
+    }
+    out.innerHTML = '<div class="grid-cards">' + DB.skeletons(3) + '</div>';
+    scopesEl.addEventListener('click', function (e) { var b = e.target.closest('[data-scope]'); if (!b) return; scope = b.getAttribute('data-scope'); draw(); });
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        var p = new URLSearchParams(); if (input.value.trim()) p.set('q', input.value.trim());
+        try { history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p.toString() : '')); } catch (e) {}
+        draw();
+      }, 150);
+    });
+    window.addEventListener('xparts:changed', load);
+    load();
+    input.focus();
   })();
   </script>
 </body>

@@ -11,61 +11,60 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://xparts-hub.onrender.com/beyblades.html">
   <meta name="twitter:card" content="summary">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { theme: { extend: { colors: { 'x-green': '#caff04', 'x-red': '#ff003c', 'x-dark': '#09090b' } } } };
-  </script>
+  <meta name="theme-color" content="#0f172a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  
 </head>
-<body class="bg-halftone min-h-screen pb-20">
-  <header class="bg-zinc-950 border-b-4 border-x-green sticky top-0 z-50">
-    <div class="container mx-auto px-4 py-3 flex flex-col xl:flex-row items-center justify-between gap-4">
-      <a href="index.html" class="flex items-center gap-3">
-        <div class="font-x text-4xl italic font-bold flex">
-          <span class="text-white text-shadow-none">XPARTS</span><span class="c-x-green ml-1 transform scale-110 text-shadow-none">HUB</span>
-        </div>
-        <span class="hidden md:block text-[10px] text-zinc-500 tracking-[3px] font-bold">BEYBLADE X DATABASE</span>
-      </a>
-      <nav class="flex flex-wrap justify-center gap-2 items-center">
-        <a href="index.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">HOME</a>
-        <a href="about.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">ABOUT X</a>
-        <a href="beyblades.html" class="slanted bg-x-green text-black font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-black">BEYBLADE</a>
-        <a href="blade.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">BLADE</a>
-        <a href="ratchet.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">RATCHET</a>
-        <a href="bit.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">BIT</a>
-        <a href="rules.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">RULES</a>
-        <a href="search.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">SEARCH</a>
-        <a href="login.html" id="nav-login" class="slanted bg-x-red text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-black hover:bg-white hover:text-black transition-colors">LOGIN</a>
+<body>
+  <a class="skip-link" href="#main">ข้ามไปยังเนื้อหา</a>
+  <header class="site-header" id="site-header">
+    <div class="container site-header__row">
+      <a class="brand" href="index.html" aria-label="XParts Hub หน้าแรก"><span class="brand__mark" aria-hidden="true">X</span><span class="brand__name">XParts Hub<small>ฐานข้อมูล Beyblade X</small></span></a>
+      <button class="burger" type="button" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="main-nav"><span></span></button>
+      <nav class="nav" id="main-nav" aria-label="เมนูหลัก">
+        <a href="index.html">หน้าแรก<small>Home</small></a>
+        <a href="about.html">รู้จัก Beyblade X<small>About</small></a>
+        <a href="beyblades.html" aria-current="page">เบย์เบลด<small>Beyblade</small></a>
+        <a href="blade.html">ชิ้นส่วน<small>Parts</small></a>
+        <a href="rules.html">กติกา<small>Rules</small></a>
       </nav>
+      <div class="header-tools"><form class="header-search" action="search.html" method="get" role="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" name="q" placeholder="ค้นหาเบย์ ชิ้นส่วน…" aria-label="ค้นหาเบย์เบลดและชิ้นส่วน" autocomplete="off"></form><a class="admin-link" href="login.html" data-admin-link>สำหรับผู้ดูแล</a></div>
+      <div class="mobile-tools"><form class="header-search" action="search.html" method="get" role="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" name="q" placeholder="ค้นหาเบย์ ชิ้นส่วน…" aria-label="ค้นหาเบย์เบลดและชิ้นส่วน" autocomplete="off"></form><a class="admin-link" href="login.html" data-admin-link>สำหรับผู้ดูแล</a></div>
     </div>
   </header>
 
-  <main class="container mx-auto px-4 mt-8 max-w-6xl relative space-y-10">
+  <main id="main" class="container">
 
-    <div class="text-center">
-      <h2 class="font-x text-5xl md:text-6xl italic text-shadow-none">BEYBLADE DATABASE</h2>
-      <p class="font-bold text-white bg-black inline-block px-4 py-1 box-cut mt-2">ข้อมูลเบย์เบลดทุกรุ่น — กรองตามสายการเล่นได้</p>
+    <div class="page-head">
+      
+      <h1>เบย์เบลด (Beyblade)</h1>
+      <p class="lead">รวมเบย์เบลดทุกรุ่นในฐานข้อมูล เลือกกรองตามสไตล์การเล่นหรือพิมพ์ค้นหาชื่อได้เลย</p>
     </div>
-    <div id="catalog-filters" class="flex flex-wrap justify-center gap-2"></div>
-    <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    
+    <div class="note" style="margin-top:20px"><b>เบย์เบลด 1 ตัว</b> = ใบมีด (Blade) + แกนกลาง (Ratchet) + ปลายแกน (Bit) ประกอบกัน หากอยากดูแยกเป็นชิ้นส่วน ไปที่หน้า <a href="blade.html">ชิ้นส่วน</a></div>
+    <div id="catalog-toolbar" style="margin-top:24px"></div>
+    <div id="catalog-grid" class="grid-cards" style="margin-top:20px"></div>
   </main>
 
-  <footer class="bg-black text-zinc-400 py-8 mt-16 border-t-8 border-x-red text-center">
-    <div class="font-x text-3xl text-white mb-2 italic text-shadow-none">XPARTS <span class="c-x-green">HUB</span></div>
-    <p class="text-[10px] font-bold">BEYBLADE X DATABASE &middot; EDUCATION PROJECT</p>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__row">
+        <a class="brand" href="index.html"><span class="brand__mark" aria-hidden="true">X</span><span class="brand__name">XParts Hub<small>ฐานข้อมูล Beyblade X</small></span></a>
+        <nav aria-label="ลิงก์ท้ายเว็บ">
+          <a href="beyblades.html">เบย์เบลด (Beyblade)</a><a href="blade.html">ใบมีด (Blade)</a><a href="ratchet.html">แกนกลาง (Ratchet)</a>
+          <a href="bit.html">ปลายแกน (Bit)</a><a href="rules.html">กติกา (Rules)</a><a href="search.html">ค้นหา (Search)</a>
+        </nav>
+      </div>
+      <p>โครงงานเพื่อการศึกษา · ข้อมูลอ้างอิงจากสื่อทางการของ Takara Tomy, Hasbro และ WBO</p>
+    </div>
   </footer>
 
   <script src="store.js"></script>
   <script src="auth.js"></script>
-  <script>
-    // Swap LOGIN -> ADMIN when already logged in.
-    XPartsAuth.me().then(function () {
-      var b = document.getElementById('nav-login');
-      if (b) { b.textContent = 'ADMIN'; b.href = 'admin.html'; }
-    }).catch(function () {});
-  </script>
+  <script src="ui.js"></script>
   <script src="catalog.js"></script>
-  <script>initCatalog('beys', { useFilter: true, emptyMsg: 'ยังไม่มีข้อมูลเบย์เบลด — เพิ่มได้จากหน้า Admin' });</script>
+  <script>initCatalog('beys', { useFilter: true, placeholder: 'พิมพ์ชื่อเบย์ เช่น Dran Sword', emptyMsg: 'ผู้ดูแลเพิ่มเบย์เบลดได้จากหน้าระบบจัดการ' });</script>
 </body>
 </html>

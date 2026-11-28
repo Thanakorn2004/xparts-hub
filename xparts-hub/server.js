@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 3000;
 // Bump this string whenever server.js changes - lets you confirm from the
 // browser (GET /api/version) that the file actually running on Render is
 // the one you just uploaded, instead of guessing after a restart.
-const APP_VERSION = '2026-10-13.7-images-in-gridfs';
+const APP_VERSION = '2026-11-26.8-ui-redesign';
 
 // ---------- MongoDB Atlas connection ----------
 // Set MONGODB_URI in your environment (locally in a .env file loaded some

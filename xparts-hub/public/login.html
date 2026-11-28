@@ -3,69 +3,58 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Login | XParts Hub</title>
+  <title>เข้าสู่ระบบผู้ดูแล | XParts Hub</title>
   <meta name="robots" content="noindex, nofollow">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { theme: { extend: { colors: { 'x-green': '#caff04', 'x-red': '#ff003c' } } } };
-  </script>
+  <meta name="theme-color" content="#0f172a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <style>
-    body { background:#09090b; }
-    .login-input:focus { border-color:#caff04; }
-  </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-md">
-    <div class="text-center mb-6">
-      <div class="inline-block bg-x-green text-black px-5 py-2 font-x text-3xl box-cut-small">XPARTS</div>
-      <div class="font-x text-2xl text-white mt-2">HUB</div>
-      <div class="text-[10px] text-zinc-500 tracking-[4px] font-bold mt-1">ADMINISTRATION SYSTEM</div>
-    </div>
-
-    <div class="bg-zinc-950 border-2 border-zinc-800 box-cut p-8">
-      <p class="text-[10px] text-x-red tracking-[3px] font-bold">RESTRICTED AREA</p>
-      <h1 class="font-x text-4xl text-white mt-1">ADMIN <span class="c-x-green">LOGIN</span></h1>
-      <p class="text-zinc-500 text-sm font-bold mt-1 mb-6">เข้าสู่ระบบจัดการ XParts Hub</p>
-
-      <p id="login-error" class="hidden bg-red-600 text-white font-bold text-sm px-4 py-3 box-cut-small mb-4"></p>
-
-      <form id="login-form" class="space-y-5">
-        <label class="block">
-          <span class="text-xs text-zinc-400 tracking-widest font-bold">EMAIL</span>
-          <input type="email" name="email" required autocomplete="email" placeholder="admin@example.com"
-                 class="login-input w-full bg-black border-2 border-zinc-700 text-white px-4 py-3 box-cut-small mt-1">
-        </label>
-        <label class="block">
-          <span class="text-xs text-zinc-400 tracking-widest font-bold">PASSWORD</span>
-          <div class="relative mt-1">
-            <input type="password" name="password" id="login-password" required autocomplete="current-password" placeholder="••••••••"
-                   class="login-input w-full bg-black border-2 border-zinc-700 text-white px-4 py-3 pr-12 box-cut-small">
-            <button type="button" id="toggle-login-password" aria-label="แสดงรหัสผ่าน"
-                    class="absolute right-3 top-1/2 -translate-y-1/2 text-xl leading-none">👁️</button>
+<body>
+  <main class="auth-page">
+    <div class="auth-card">
+      <a class="brand" href="index.html"><span class="brand__mark" aria-hidden="true">X</span><span class="brand__name">XParts Hub<small>ฐานข้อมูล Beyblade X</small></span></a>
+      <h1>เข้าสู่ระบบผู้ดูแล</h1>
+      <p class="sub">สำหรับผู้ดูแลเว็บไซต์เท่านั้น ผู้เข้าชมทั่วไปไม่ต้องเข้าสู่ระบบ</p>
+      <p id="login-error" class="form-error" role="alert" hidden></p>
+      <form id="login-form" novalidate>
+        <div style="margin-bottom:16px">
+          <label class="field-label" for="login-email">อีเมล (Email)</label>
+          <input class="input" id="login-email" type="email" name="email" required autocomplete="email" placeholder="admin@example.com">
+        </div>
+        <div style="margin-bottom:20px">
+          <label class="field-label" for="login-password">รหัสผ่าน (Password)</label>
+          <div class="pw-wrap">
+            <input class="input" id="login-password" type="password" name="password" required autocomplete="current-password" placeholder="กรอกรหัสผ่าน">
+            <button type="button" id="toggle-login-password" class="pw-toggle" aria-label="แสดงรหัสผ่าน">👁️</button>
           </div>
-        </label>
-        <button type="submit" class="w-full bg-x-green text-black font-x text-2xl py-3 box-cut-small hover:bg-white transition-colors">LOGIN →</button>
+        </div>
+        <button type="submit" class="btn btn--primary" id="login-submit">เข้าสู่ระบบ</button>
       </form>
-
-      <a href="index.html" class="block text-center text-zinc-600 hover:text-x-green transition-colors text-sm font-bold mt-6">← BACK TO WEBSITE</a>
+      <a class="auth-back" href="index.html">← กลับไปหน้าเว็บไซต์</a>
     </div>
-
-    <p class="text-center text-zinc-700 text-[10px] tracking-widest font-bold mt-6">XPARTS HUB // BEYBLADE X DATABASE</p>
-  </div>
-
+  </main>
   <script src="auth.js"></script>
   <script>
     (function () {
       XPartsAuth.me().then(function () { location.href = 'admin.html'; }).catch(function () {});
       var form = document.getElementById('login-form');
       var errBox = document.getElementById('login-error');
+      var btn = document.getElementById('login-submit');
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        errBox.classList.add('hidden');
-        XPartsAuth.login(form.email.value, form.password.value)
+        errBox.hidden = true;
+        if (!form.email.value.trim() || !form.password.value) { errBox.textContent = 'กรุณากรอกอีเมลและรหัสผ่านให้ครบ'; errBox.hidden = false; return; }
+        btn.disabled = true; btn.textContent = 'กำลังเข้าสู่ระบบ…';
+        XPartsAuth.login(form.email.value.trim(), form.password.value)
           .then(function () { location.href = 'admin.html'; })
-          .catch(function (err) { errBox.textContent = err.message || 'เข้าสู่ระบบไม่สำเร็จ'; errBox.classList.remove('hidden'); });
+          .catch(function (err) {
+            btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ';
+            var m = err && err.message;
+            errBox.textContent = (!m || /login failed|invalid|incorrect|wrong/i.test(m)) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง ลองตรวจสอบอีกครั้ง' : m;
+            errBox.hidden = false;
+          });
       });
       var pwInput = document.getElementById('login-password');
       var pwToggle = document.getElementById('toggle-login-password');

@@ -1,714 +1,536 @@
-/* XParts Hub - admin CRUD for all collections. */
+/* XParts Hub - admin panel (Thai-first). Same data flow as before: XPartsDB for content, /api/* for admins, upload, backup. */
 (function () {
-  var esc = window.XPartsDB.esc;
-  var SECTIONS = [
-    { col: 'beys', label: 'BEYBLADE', kind: 'full', hint: 'เช่น Dran Sword 3-60F', hasProductCode: true, hasColor: true, hasMetalCoat: true, hasSpin: true },
-    { col: 'blades', label: 'BLADE', kind: 'full', hint: 'เช่น Dran Sword', hasProductCode: true, hasColor: true, hasMetalCoat: true, hasSpin: true,
-      partsCategoryOptions: ['Blade', 'Ratchet-Integrated Blade', 'Lock Chip', 'Main Blade', 'Over Blade', 'Metal Blade', 'Assist Blade'] },
-    { col: 'ratchets', label: 'RATCHET', kind: 'basic', hint: 'เช่น 3-60', hasProductCode: true, hasColor: true },
-    { col: 'bits', label: 'BIT', kind: 'basic', hint: 'เช่น F (Flat)', hasProductCode: true, hasColor: true, hasType: true,
-      partsCategoryOptions: ['Bit', 'Ratchet-Integrated Bit'] },
-    { col: 'categories', label: 'CATEGORY', kind: 'name', hint: 'เช่น ATTACK' },
-    { col: 'rules', label: 'RULES', kind: 'rules-blocks', hint: '' },
-    { col: 'about', label: 'ABOUT', kind: 'about-blocks', hint: '' },
-    { col: 'admins', label: 'ADMINS', kind: 'admins-custom', hint: '' }
-  ];
-  var current = SECTIONS[0];
+  var DB = window.XPartsDB, esc = DB.esc;
   var typeOptions = ['ATTACK', 'DEFENSE', 'STAMINA', 'BALANCE'];
-  var myEmail = '';
-  var myRole = 'admin'; // becomes 'super' once /api/me resolves, if that's who's logged in
+  var myEmail = '', myRole = 'admin';
   var tabs = document.getElementById('admin-tabs');
   var root = document.getElementById('admin-root');
+  var SEARCH_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+
+  var GROUPS = [
+    { title: 'ข้อมูลเบย์เบลด', items: ['beys', 'blades', 'ratchets', 'bits'] },
+    { title: 'เนื้อหาบนเว็บ', items: ['about', 'rules', 'categories'] },
+    { title: 'ระบบ', items: ['admins', 'backup'] }
+  ];
+  var SECTIONS = {
+    beys: { col: 'beys', kind: 'full', th: 'เบย์เบลด', en: 'Beyblade', one: 'เบย์เบลด', help: 'เบย์เบลดที่ประกอบเสร็จแล้ว (Blade + Ratchet + Bit) เช่น Dran Sword 3-60F', hint: 'เช่น Dran Sword 3-60F', hasProductCode: true, hasColor: true, hasMetalCoat: true, hasSpin: true },
+    blades: { col: 'blades', kind: 'full', th: 'ใบมีด', en: 'Blade', one: 'ใบมีด', help: 'ชิ้นส่วนบนสุดที่ใช้ปะทะคู่ต่อสู้', hint: 'เช่น Dran Sword', hasProductCode: true, hasColor: true, hasMetalCoat: true, hasSpin: true,
+      partsCategoryOptions: ['Blade', 'Ratchet-Integrated Blade', 'Lock Chip', 'Main Blade', 'Over Blade', 'Metal Blade', 'Assist Blade'] },
+    ratchets: { col: 'ratchets', kind: 'basic', th: 'แกนกลาง', en: 'Ratchet', one: 'แกนกลาง', help: 'ชิ้นส่วนตรงกลาง เช่น 3-60 (3 ก้าม สูง 6.0 มม.)', hint: 'เช่น 3-60', hasProductCode: true, hasColor: true },
+    bits: { col: 'bits', kind: 'basic', th: 'ปลายแกน', en: 'Bit', one: 'ปลายแกน', help: 'ปลายล่างสุดที่สัมผัสพื้น เช่น Flat, Ball, Needle', hint: 'เช่น F (Flat)', hasProductCode: true, hasColor: true, hasType: true,
+      partsCategoryOptions: ['Bit', 'Ratchet-Integrated Bit'] },
+    categories: { col: 'categories', kind: 'name', th: 'สายการเล่น', en: 'Categories', one: 'สายการเล่น', help: 'ตัวเลือกประเภทที่ใช้ในแบบฟอร์ม เช่น ATTACK, DEFENSE (ปกติไม่ต้องแก้)', hint: 'เช่น ATTACK' },
+    about: { col: 'about', kind: 'about-blocks', th: 'รู้จัก Beyblade X', en: 'About', help: 'จัดการเนื้อหาในหน้า "รู้จัก Beyblade X" แบ่งเป็นบล็อก แต่ละบล็อกมีการ์ดข้างใน' },
+    rules: { col: 'rules', kind: 'rules-blocks', th: 'กติกา', en: 'Rules', help: 'จัดการเนื้อหาในหน้า "กติกา" การ์ดแต่ละใบต้องมีรูป และคะแนน (1-5)' },
+    admins: { col: 'admins', kind: 'admins-custom', th: 'ผู้ดูแลระบบ', en: 'Admins', help: 'บัญชีที่เข้าจัดการระบบนี้ได้' },
+    backup: { col: 'backup', kind: 'backup', th: 'สำรองข้อมูล', en: 'Backup', help: 'ดาวน์โหลดข้อมูลทั้งหมดเก็บไว้ หรือกู้คืนจากไฟล์เดิม' }
+  };
+  var current = SECTIONS.beys;
   var IMAGE_KINDS = { full: 1, basic: 1 };
+  var seq = 0; // draws counter - ignores stale async renders after switching pages
 
-  function drawTabs() {
-    tabs.innerHTML = SECTIONS.map(function (s) {
-      var active = s.col === current.col;
-      return '<button data-tab="' + s.col + '" class="slanted font-x text-lg px-4 pt-2 pb-1 border-2 ' +
-        (active ? 'bg-x-green text-black border-black' : 'bg-zinc-800 text-white border-transparent hover:bg-zinc-700') +
-        ' transition-colors">' + s.label + '</button>';
-    }).join('');
+  /* ---------- small UI helpers ---------- */
+  function toast(msg, err) {
+    var t = document.createElement('div');
+    t.className = 'adm-toast' + (err ? ' err' : ''); t.textContent = msg;
+    document.getElementById('toasts').appendChild(t);
+    setTimeout(function () { t.remove(); }, err ? 5000 : 2800);
   }
-
-  // Wires every [data-toggle-pw] button within `scope` to flip its
-  // preceding password input between hidden and visible text.
-  function wirePasswordToggles(scope) {
-    scope.querySelectorAll('[data-toggle-pw]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var input = btn.previousElementSibling;
-        if (!input) return;
-        var showing = input.type === 'text';
-        input.type = showing ? 'password' : 'text';
-        btn.textContent = showing ? '👁️' : '🙈';
-        btn.setAttribute('aria-label', showing ? 'แสดงรหัสผ่าน' : 'ซ่อนรหัสผ่าน');
+  var lastFocus = null;
+  function overlay(center) {
+    var o = document.createElement('div'); o.className = 'adm-scrim' + (center ? ' center' : '');
+    lastFocus = document.activeElement; document.body.appendChild(o);
+    function key(e) { if (e.key === 'Escape') close(); }
+    function close() { o.remove(); document.removeEventListener('keydown', key); if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {} if (o.onclose) o.onclose(); }
+    document.addEventListener('keydown', key);
+    o.addEventListener('mousedown', function (e) { if (e.target === o) close(); });
+    o.close = close;
+    return o;
+  }
+  function openDrawer(title, body, submitText) {
+    var o = overlay(false);
+    o.innerHTML = '<div class="adm-drawer" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="adm-drawer__head"><h2>' + esc(title) + '</h2>' +
+      '<button type="button" class="adm-x" data-close aria-label="ปิด">&times;</button></div>' +
+      '<form novalidate><div class="adm-drawer__body">' + body + '</div><div class="adm-drawer__foot">' +
+      '<button type="button" class="btn btn--ghost" data-close>ยกเลิก</button><button type="submit" class="btn btn--accent">' + esc(submitText || 'บันทึก') + '</button></div></form></div>';
+    o.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', o.close); });
+    var first = o.querySelector('input:not([type=file]):not([type=hidden]),select,textarea'); if (first) first.focus();
+    o.form = o.querySelector('form'); o.submitBtn = o.querySelector('[type=submit]');
+    return o;
+  }
+  function confirmDialog(o) {
+    return new Promise(function (resolve) {
+      var ov = overlay(true), done = false;
+      ov.innerHTML = '<div class="adm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cd-t"><h2 id="cd-t">' + esc(o.title) + '</h2><p>' + esc(o.message || '') + '</p>' +
+        (o.typed ? '<div class="adm-field"><label for="cd-in">พิมพ์คำว่า <b>' + esc(o.typed) + '</b> เพื่อยืนยัน</label><input id="cd-in" class="input" autocomplete="off"></div>' : '') +
+        '<div class="acts"><button type="button" class="btn btn--ghost" data-no>ยกเลิก</button><button type="button" class="btn ' + (o.danger ? 'btn--danger' : 'btn--primary') + '" data-yes' + (o.typed ? ' disabled' : '') + '>' + esc(o.yes || 'ยืนยัน') + '</button></div></div>';
+      var yes = ov.querySelector('[data-yes]');
+      function fin(v) { if (done) return; done = true; resolve(v); ov.close(); }
+      ov.onclose = function () { if (!done) { done = true; resolve(false); } };
+      ov.querySelector('[data-no]').addEventListener('click', function () { fin(false); });
+      yes.addEventListener('click', function () { fin(true); });
+      var inp = ov.querySelector('#cd-in');
+      if (inp) inp.addEventListener('input', function () { yes.disabled = inp.value.trim() !== o.typed; });
+      (inp || ov.querySelector('[data-no]')).focus();
+    });
+  }
+  function textDialog(o) { // replaces prompt()
+    return new Promise(function (resolve) {
+      var ov = overlay(true), done = false;
+      ov.innerHTML = '<form class="adm-dialog" role="dialog" aria-modal="true" aria-labelledby="td-t"><h2 id="td-t">' + esc(o.title) + '</h2>' +
+        (o.message ? '<p>' + esc(o.message) + '</p>' : '') + '<div class="adm-field">' + (o.password ? pwHtml('td-in', 'value', o.placeholder) : '<input id="td-in" class="input" maxlength="' + (o.max || 120) + '" value="' + esc(o.value || '') + '">') + '</div>' +
+        '<p class="form-error" id="td-err" role="alert" hidden style="color:var(--danger);margin:8px 0 0"></p>' +
+        '<div class="acts"><button type="button" class="btn btn--ghost" data-no>ยกเลิก</button><button class="btn btn--accent">' + esc(o.yes || 'บันทึก') + '</button></div></form>';
+      var f = ov.querySelector('form'), inp = ov.querySelector('#td-in');
+      function fin(v) { if (done) return; done = true; resolve(v); ov.close(); }
+      ov.onclose = function () { if (!done) { done = true; resolve(null); } };
+      wirePw(ov);
+      ov.querySelector('[data-no]').addEventListener('click', function () { fin(null); });
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = inp.value;
+        if (o.validate) { var m = o.validate(v); if (m) { var er = ov.querySelector('#td-err'); er.textContent = m; er.hidden = false; return; } }
+        fin(v);
+      });
+      inp.focus(); inp.select && inp.select();
+    });
+  }
+  function pwHtml(id, name, ph) {
+    return '<div class="pwbox"><input id="' + id + '" name="' + name + '" type="password" class="input" autocomplete="new-password" minlength="6" placeholder="' + esc(ph || 'อย่างน้อย 6 ตัวอักษร') + '">' +
+      '<button type="button" data-pw aria-label="แสดงรหัสผ่าน">แสดง</button></div>';
+  }
+  function wirePw(scope) {
+    scope.querySelectorAll('[data-pw]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = b.previousElementSibling, show = i.type === 'password';
+        i.type = show ? 'text' : 'password'; b.textContent = show ? 'ซ่อน' : 'แสดง'; b.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน');
       });
     });
   }
-  function passwordFieldHtml(opts) {
-    opts = opts || {};
-    return '<div class="relative mt-1">' +
-      '<input name="' + (opts.name || 'password') + '" type="password" required minlength="6" class="field w-full border-2 border-black p-3 pr-12" placeholder="' + esc(opts.placeholder || 'อย่างน้อย 6 ตัวอักษร') + '">' +
-      '<button type="button" data-toggle-pw class="absolute right-2 top-1/2 -translate-y-1/2 text-xl leading-none" aria-label="แสดงรหัสผ่าน">👁️</button>' +
-      '</div>';
-  }
-
-  function fileToDataUrl(file) {
-    return new Promise(function (resolve, reject) {
-      var r = new FileReader();
-      r.onload = function () { resolve(r.result); };
-      r.onerror = reject;
-      r.readAsDataURL(file);
-    });
-  }
-  // Uploads the chosen file (server mode) or inlines it as a data URL (offline/local mode).
+  function fileToDataUrl(file) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsDataURL(file); }); }
   function resolveImage(fileInput) {
     var file = fileInput && fileInput.files && fileInput.files[0];
     if (!file) return Promise.resolve('');
     if (window.XPartsAuth.serverMode) {
-      var fd = new FormData();
-      fd.append('image', file);
-      return fetch('/api/upload', { method: 'POST', body: fd })
-        .then(function (r) { return r.json().then(function (v) { if (!r.ok) throw new Error(v.error || 'อัปโหลดรูปไม่สำเร็จ'); return v.url; }); });
+      var fd = new FormData(); fd.append('image', file);
+      return fetch('/api/upload', { method: 'POST', body: fd }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (v) { if (!r.ok) throw new Error(v.error || 'อัปโหลดรูปไม่สำเร็จ (ไฟล์ใหญ่เกินไปหรือไม่ใช่รูปภาพ)'); return v.url; }); });
     }
     return fileToDataUrl(file);
   }
-  // Wraps a fetch to a JSON API endpoint: parses the body either way and
-  // throws a real Error (with the server's message) on a non-2xx response,
-  // instead of letting callers silently choke on an error object.
   function apiFetch(url, opts) {
     return fetch(url, opts).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (v) {
-        if (!r.ok) throw new Error(v.error || ('คำขอล้มเหลว (HTTP ' + r.status + ')'));
-        return v;
-      });
+      return r.json().catch(function () { return {}; }).then(function (v) { if (!r.ok) throw new Error(v.error || ('คำขอล้มเหลว (HTTP ' + r.status + ')')); return v; });
     });
   }
+  function busy(btn, on, txt) { if (!btn) return; if (on) { btn.dataset.t = btn.textContent; btn.textContent = txt || 'กำลังบันทึก…'; btn.disabled = true; } else { btn.textContent = btn.dataset.t || btn.textContent; btn.disabled = false; } }
+  function previewable(input, img) { input.addEventListener('change', function () { var f = input.files && input.files[0]; if (f && img) { img.src = URL.createObjectURL(f); img.closest('.adm-preview').hidden = false; } }); }
 
-  /* =========================================================
-     Draft autosave: every "add" form (everywhere except ADMINS,
-     since caching an admin password in the browser would be a bad
-     idea) saves what's typed into localStorage as the admin types,
-     so half-filled data survives a reload or closing the tab. The
-     draft for a form is cleared only once that form is submitted
-     successfully.
-     ========================================================= */
-  var DRAFT_PREFIX = 'xparts_draft::';
+  /* ---------- draft autosave (add forms only; never admins) ---------- */
+  var DP = 'xparts_draft::';
   function restoreDraft(form, key) {
-    var saved;
-    try { saved = JSON.parse(localStorage.getItem(DRAFT_PREFIX + key) || 'null'); } catch (e) { saved = null; }
-    if (!saved) return;
-    Array.prototype.forEach.call(form.elements, function (el) {
-      if (!el.name || el.type === 'file' || !(el.name in saved)) return;
-      if (el.type === 'checkbox') el.checked = !!saved[el.name];
-      else el.value = saved[el.name];
-    });
+    var s; try { s = JSON.parse(localStorage.getItem(DP + key) || 'null'); } catch (e) { s = null; }
+    if (!s) return false;
+    Array.prototype.forEach.call(form.elements, function (el) { if (!el.name || el.type === 'file' || !(el.name in s)) return; if (el.type === 'checkbox') el.checked = !!s[el.name]; else el.value = s[el.name]; });
+    return true;
   }
   function persistDraft(form, key) {
-    var data = {};
-    Array.prototype.forEach.call(form.elements, function (el) {
-      if (!el.name || el.type === 'file') return;
-      data[el.name] = el.type === 'checkbox' ? el.checked : el.value;
-    });
-    try { localStorage.setItem(DRAFT_PREFIX + key, JSON.stringify(data)); } catch (e) {}
+    var d = {}; Array.prototype.forEach.call(form.elements, function (el) { if (!el.name || el.type === 'file') return; d[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
+    try { localStorage.setItem(DP + key, JSON.stringify(d)); } catch (e) {}
   }
-  function clearDraft(key) {
-    try { localStorage.removeItem(DRAFT_PREFIX + key); } catch (e) {}
+  function clearDraft(key) { try { localStorage.removeItem(DP + key); } catch (e) {} }
+
+  /* ---------- navigation ---------- */
+  function drawTabs() {
+    tabs.innerHTML = GROUPS.map(function (g) {
+      return '<div class="adm-group">' + esc(g.title) + '</div>' + g.items.map(function (k) {
+        var s = SECTIONS[k];
+        return '<button type="button" class="adm-nav" data-tab="' + k + '"' + (s === current ? ' aria-current="page"' : '') + '><span>' + esc(s.th) + '<small>' + esc(s.en) + '</small></span></button>';
+      }).join('');
+    }).join('');
   }
-  function wireDraft(form, key) {
-    if (!form) return;
-    restoreDraft(form, key);
-    form.addEventListener('input', function () { persistDraft(form, key); });
-    form.addEventListener('change', function () { persistDraft(form, key); });
+  function head(s, btnHtml) {
+    return '<div class="adm-head"><div><h1>' + esc(s.th) + ' <span style="color:var(--muted);font-weight:500;font-size:.6em">(' + esc(s.en) + ')</span></h1><p>' + esc(s.help) + '</p></div>' + (btnHtml || '') + '</div>';
+  }
+  function skel() { return '<div class="adm-skel"></div><div class="adm-skel"></div><div class="adm-skel"></div>'; }
+  function loadFail(msg, retry) {
+    return '<div class="adm-empty"><h3>โหลดข้อมูลไม่สำเร็จ</h3><p>' + esc(msg || 'ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง') + '</p><p style="margin-top:12px"><button type="button" class="btn btn--primary btn--sm" data-retry>ลองใหม่</button></p></div>';
   }
 
   /* =========================================================
-     Generic CRUD (beys, blades, ratchets, bits, categories)
+     Generic list + drawer form (beys, blades, ratchets, bits, categories)
      ========================================================= */
-  function formHtml(s) {
-    var f = '<label class="block font-bold text-sm">ชื่อ<input name="name" maxlength="80" class="field mt-1 w-full border-2 border-black p-3" placeholder="' + esc(s.hint) + '"></label>';
+  function field(label, html, help) { return '<div class="adm-field"><label>' + label + '</label>' + html + (help ? '<p class="help">' + help + '</p>' : '') + '</div>'; }
+  function formBody(s) {
+    var g1 = '<div class="adm-field"><label for="f-name">ชื่อ (Name)</label><input id="f-name" name="name" maxlength="80" class="input" placeholder="' + esc(s.hint) + '"></div>';
     if (s.kind === 'full' || s.hasType) {
-      f += '<label class="block font-bold text-sm">ประเภท<select name="type" class="field mt-1 w-full border-2 border-black p-3 bg-white">' +
-        typeOptions.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></label>';
-    }
-    if (s.kind === 'full' || s.kind === 'basic') {
-      f += '<label class="block font-bold text-sm">น้ำหนัก (g)<input name="weight" type="number" min="0" step="0.01" class="field mt-1 w-full border-2 border-black p-3" placeholder="35.2"></label>';
-    }
-    if (s.hasProductCode) {
-      f += '<label class="block font-bold text-sm">Product Code<input name="productCode" maxlength="40" class="field mt-1 w-full border-2 border-black p-3" placeholder="เช่น BX-01"></label>';
-    }
-    if (s.hasColor) {
-      f += '<label class="block font-bold text-sm">สี<input name="color" maxlength="40" class="field mt-1 w-full border-2 border-black p-3" placeholder="เช่น แดง / Red"></label>';
+      g1 += '<div class="adm-field"><label for="f-type">สไตล์การเล่น (Type)</label><select id="f-type" name="type" class="select">' + typeOptions.map(function (t) { return '<option value="' + esc(t) + '">' + esc(DB.typeLabel(t)) + '</option>'; }).join('') + '</select></div>';
     }
     if (s.partsCategoryOptions) {
-      f += '<label class="block font-bold text-sm">ส่วน Parts<select name="partsCategory" class="field mt-1 w-full border-2 border-black p-3 bg-white">' +
-        '<option value="">- เลือกหมวดหมู่ -</option>' +
-        s.partsCategoryOptions.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></label>';
+      g1 += '<div class="adm-field"><label for="f-parts">หมวดชิ้นส่วน (Parts)</label><select id="f-parts" name="partsCategory" class="select"><option value="">— เลือกหมวด —</option>' +
+        s.partsCategoryOptions.map(function (c) { return '<option value="' + esc(c) + '">' + esc(DB.partsLabel(c)) + '</option>'; }).join('') + '</select></div>';
     }
-    if (s.hasSpin) {
-      f += '<label data-spin-field class="block font-bold text-sm">ทิศทางหมุน (Spin)<select name="spin" class="field mt-1 w-full border-2 border-black p-3 bg-white">' +
-        '<option value="">- เลือก -</option><option value="Right">Right</option><option value="Left">Left</option></select></label>';
-    }
-    if (s.hasMetalCoat) {
-      f += '<label class="flex items-center gap-2 font-bold text-sm mt-1"><input type="checkbox" name="metalCoat" class="w-5 h-5"> Metal Coat</label>';
+    var out = '<fieldset class="adm-fs"><legend>ข้อมูลหลัก</legend>' + g1 + '</fieldset>';
+    if (s.kind === 'full' || s.kind === 'basic') {
+      var g2 = '<div class="adm-field"><label for="f-weight">น้ำหนัก (Weight) หน่วยกรัม</label><input id="f-weight" name="weight" type="number" min="0" step="0.01" class="input" inputmode="decimal" placeholder="เช่น 35.2"></div>';
+      if (s.hasProductCode) g2 += '<div class="adm-field"><label for="f-code">รหัสสินค้า (Product Code)</label><input id="f-code" name="productCode" maxlength="40" class="input" placeholder="เช่น BX-01"></div>';
+      if (s.hasColor) g2 += '<div class="adm-field"><label for="f-color">สี (Color)</label><input id="f-color" name="color" maxlength="40" class="input" placeholder="เช่น แดง / Red"></div>';
+      if (s.hasSpin) g2 += '<div class="adm-field" data-spin-field><label for="f-spin">ทิศทางหมุน (Spin)</label><select id="f-spin" name="spin" class="select"><option value="">— เลือก —</option><option value="Right">ขวา (Right)</option><option value="Left">ซ้าย (Left)</option></select></div>';
+      if (s.hasMetalCoat) g2 += '<label class="adm-check"><input type="checkbox" name="metalCoat"> มีเมทัลโค้ท (Metal Coat)</label>';
+      out += '<fieldset class="adm-fs"><legend>สเปก</legend>' + g2 + '</fieldset>';
     }
     if (IMAGE_KINDS[s.kind]) {
-      f += '<label class="block font-bold text-sm">รูปภาพ (อัปโหลดจากเครื่อง)<input name="image_file" type="file" accept="image/*" class="field mt-1 w-full border-2 border-black p-2 bg-white"></label>' +
-        '<div data-edit-image class="hidden -mt-2 p-3 bg-zinc-100 border-2 border-black"><p class="text-xs font-bold mb-2">รูปปัจจุบัน (เลือกไฟล์ใหม่ด้านบนเพื่อเปลี่ยนรูป)</p>' +
-        '<img data-edit-image-preview class="w-32 h-32 object-contain bg-white border-2 border-black" alt="">' +
-        '<label class="flex items-center gap-2 text-xs font-bold mt-2"><input type="checkbox" name="remove_image" class="w-4 h-4"> ลบรูปเดิมออก</label></div>';
+      out += '<fieldset class="adm-fs"><legend>รูปภาพ</legend><div class="adm-field"><label for="f-img">เลือกรูปจากเครื่อง</label><input id="f-img" name="image_file" type="file" accept="image/*" class="input" style="padding:8px">' +
+        '<p class="help">แนะนำรูปสี่เหลี่ยมจัตุรัส พื้นหลังขาว เห็นชิ้นส่วนชัดเจน</p></div>' +
+        '<div class="adm-preview" hidden><img data-preview alt="ตัวอย่างรูป"><label class="adm-check" data-rm-wrap hidden><input type="checkbox" name="remove_image"> ลบรูปเดิมออก</label></div></fieldset>';
     }
-    if (s.kind !== 'name') {
-      f += '<label class="block font-bold text-sm">รายละเอียด<textarea name="description" rows="3" maxlength="500" class="field mt-1 w-full border-2 border-black p-3"></textarea></label>';
-    }
-    return f;
+    if (s.kind !== 'name') out += '<fieldset class="adm-fs"><legend>รายละเอียด</legend><div class="adm-field"><label for="f-desc">คำอธิบายเพิ่มเติม (ไม่บังคับ)</label><textarea id="f-desc" name="description" rows="3" maxlength="500" class="textarea"></textarea></div></fieldset>';
+    return out + '<p class="adm-tip">ข้อมูลไม่ครบก็บันทึกได้ — กลับมาแก้ไขภายหลังได้เสมอ</p>';
   }
-  function chip(label, val) {
-    return '<span class="inline-block bg-zinc-100 border border-zinc-300 px-2 py-0.5 text-xs"><b class="text-zinc-500">' + label + '</b> ' + val + '</span>';
-  }
-  function metaChips(s, x) {
+  function metaBadges(s, x) {
     var c = [];
-    if ((s.kind === 'full' || s.hasType) && x.type) c.push('<span class="inline-block bg-black text-x-green px-2 py-0.5 text-xs font-bold">' + esc(x.type) + '</span>');
-    if (x.weight) c.push(chip('WEIGHT', esc(x.weight) + ' g'));
-    if (s.hasProductCode && x.productCode) c.push(chip('CODE', esc(x.productCode)));
-    if (s.hasColor && x.color) c.push(chip('COLOR', esc(x.color)));
-    if (s.partsCategoryOptions && x.partsCategory) c.push(chip('PARTS', esc(x.partsCategory)));
-    if (s.hasSpin && x.spin && x.partsCategory !== 'Lock Chip') c.push(chip('SPIN', esc(x.spin)));
-    if (s.hasMetalCoat && x.metalCoat) c.push('<span class="inline-block bg-x-green text-black border border-black px-2 py-0.5 text-xs font-bold">METAL COAT</span>');
+    if ((s.kind === 'full' || s.hasType) && x.type) c.push(DB.typeBadge(x.type));
+    if (x.weight) c.push('<span class="badge">' + esc(x.weight) + ' g</span>');
+    if (s.hasProductCode && x.productCode) c.push('<span class="badge">รหัส ' + esc(x.productCode) + '</span>');
+    if (s.hasColor && x.color) c.push('<span class="badge">สี ' + esc(x.color) + '</span>');
+    if (s.partsCategoryOptions && x.partsCategory) c.push('<span class="badge">' + esc(DB.partsLabel(x.partsCategory)) + '</span>');
+    if (s.hasSpin && x.spin && x.partsCategory !== 'Lock Chip') c.push('<span class="badge">หมุน' + esc(DB.spinLabel(x.spin)) + '</span>');
+    if (s.hasMetalCoat && x.metalCoat) c.push('<span class="badge badge--metal">เมทัลโค้ท</span>');
     return c.join('');
   }
-  // One list row per saved entry: click anywhere on it (or the EDIT button) to edit.
-  function rowHtml(s, x, editingId) {
-    var isEdit = editingId != null && String(x.id) === String(editingId);
-    var thumb = s.kind === 'name' ? '' :
-      '<img class="thumb border-2 border-black" src="' + esc(x.image || window.XPartsDB.placeholder) + '" onerror="this.src=window.XPartsDB.placeholder" alt="">';
-    var desc = x.description ? '<p class="text-xs text-zinc-500 mt-1 break-words" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(x.description) + '</p>' : '';
-    var chips = metaChips(s, x);
-    return '<div data-row="' + x.id + '" class="flex items-start gap-4 p-4 border-b-2 border-zinc-200" ' +
-      (isEdit ? 'style="background:#f3ffc2;box-shadow:inset 6px 0 0 #09090b"' : '') + '>' + thumb +
-      '<div class="min-w-0 flex-1"><strong class="block text-lg break-words">' + esc(x.name || 'ไม่ระบุชื่อ') + '</strong>' + desc +
-      (chips ? '<div class="flex flex-wrap gap-1.5 mt-2">' + chips + '</div>' : '') + '</div>' +
-      '<div class="flex flex-col sm:flex-row gap-2 shrink-0">' +
-      '<button data-edit="' + x.id + '" class="bg-zinc-800 text-white border-2 border-black px-3 py-2 text-sm font-bold hover:bg-black">EDIT</button>' +
-      '<button data-delete="' + x.id + '" class="bg-red-600 text-white border-2 border-black px-3 py-2 text-sm font-bold hover:bg-black">DELETE</button></div></div>';
+  function rowHtml(s, x) {
+    var nm = x.name || 'ไม่ระบุชื่อ';
+    var thumb = s.kind === 'name' ? '' : '<img class="adm-thumb" src="' + esc(x.image || DB.placeholder) + '" onerror="this.src=window.XPartsDB.placeholder" alt="">';
+    var b = metaBadges(s, x);
+    return '<div class="adm-row">' + thumb + '<div class="adm-row__body"><div class="adm-row__name">' + esc(nm) + '</div>' +
+      (x.description ? '<div class="adm-row__desc">' + esc(x.description) + '</div>' : '') + (b ? '<div class="adm-meta">' + b + '</div>' : '') + '</div>' +
+      '<div class="adm-row__act"><button class="btn btn--ghost btn--sm" data-edit="' + x.id + '" aria-label="แก้ไข ' + esc(nm) + '">แก้ไข</button>' +
+      '<button class="btn btn--ghost btn--sm" style="color:var(--danger)" data-delete="' + x.id + '" aria-label="ลบ ' + esc(nm) + '">ลบ</button></div></div>';
   }
 
   function drawSection() {
-    var s = current;
-    var editingId = null;
-    var cache = [];
-    root.innerHTML =
-      '<div class="grid lg:grid-cols-[380px_minmax(0,1fr)] gap-7 items-start">' +
-      '<section id="form-card" class="bg-white border-[3px] border-black box-cut shadow-[7px_7px_0_0_#caff04] p-6" style="scroll-margin-top:110px">' +
-      '<h2 id="form-title" class="font-x text-3xl border-b-[3px] border-black pb-2">+ ADD ' + s.label + '</h2>' +
-      '<form id="add-form" class="space-y-4 mt-5">' + formHtml(s) +
-      '<button id="submit-btn" class="w-full bg-x-green text-black border-[3px] border-black font-x text-2xl py-3 box-cut hover:bg-black hover:text-x-green transition-colors">SAVE TO DATABASE</button>' +
-      '<button type="button" id="cancel-edit" class="hidden w-full bg-white text-black border-[3px] border-black font-x text-xl py-2 hover:bg-black hover:text-white transition-colors">CANCEL (ยกเลิกการแก้ไข)</button></form>' +
-      '<p id="notice" class="hidden mt-4 bg-black text-x-green p-3 font-bold text-sm"></p></section>' +
-      '<section class="min-w-0"><div class="flex justify-between items-end gap-4 mb-4">' +
-      '<h2 class="font-x text-3xl md:text-4xl">ALL ' + s.label + ' <span id="count" class="c-x-red"></span></h2>' +
-      '<button id="delete-all" class="hidden bg-red-600 text-white px-4 py-2 border-2 border-black font-bold">ลบทั้งหมด</button></div>' +
-      '<p class="text-xs font-bold text-zinc-500 mb-2">💡 กดปุ่ม EDIT ที่รายการเพื่อแก้ไขข้อมูล</p>' +
-      '<div id="rows" class="bg-white border-[3px] border-black box-cut shadow-[7px_7px_0_0_#09090b] overflow-hidden"></div></section></div>';
-
-    var form = document.getElementById('add-form');
+    var s = current, my = ++seq, cache = [], q = '';
+    root.innerHTML = head(s, '<button type="button" class="btn btn--accent" id="add-btn">+ เพิ่ม' + esc(s.one) + '</button>') +
+      '<div class="adm-tools"><div class="searchbox">' + SEARCH_ICON + '<input id="adm-q" class="input" type="search" placeholder="ค้นหาชื่อใน' + esc(s.th) + '" aria-label="ค้นหา"></div><span class="adm-count" id="adm-count" role="status"></span></div>' +
+      '<div class="adm-list" id="rows">' + skel() + '</div><div id="danger"></div>';
     var rowsEl = document.getElementById('rows');
-    var notice = document.getElementById('notice');
-    var titleEl = document.getElementById('form-title');
-    var submitBtn = document.getElementById('submit-btn');
-    var cancelBtn = document.getElementById('cancel-edit');
-    var imgBox = form.querySelector('[data-edit-image]');
-    var draftKey = 'section:' + s.col;
-    function showNotice(msg) { notice.textContent = msg; notice.classList.remove('hidden'); }
 
-    // Draft autosave only applies to the "add" form - never while editing.
-    restoreDraft(form, draftKey);
-    form.addEventListener('input', function () { if (editingId == null) persistDraft(form, draftKey); });
-    form.addEventListener('change', function () { if (editingId == null) persistDraft(form, draftKey); });
-
-    // BLADE only: Lock Chip pieces don't spin, so hide/clear the spin field
-    // whenever "Lock Chip" is the selected parts category.
-    var syncSpinVisibility = function () {};
-    if (s.partsCategoryOptions && s.hasSpin) {
-      var catSelect = form.querySelector('[name="partsCategory"]');
-      var spinField = form.querySelector('[data-spin-field]');
-      syncSpinVisibility = function () {
-        var isLockChip = catSelect.value === 'Lock Chip';
-        spinField.classList.toggle('hidden', isLockChip);
-        if (isLockChip) spinField.querySelector('select').value = '';
-      };
-      catSelect.addEventListener('change', syncSpinVisibility);
-      syncSpinVisibility();
-    }
-
+    function matches(x) { if (!q) return true; var t = (String(x.name || '') + ' ' + String(x.productCode || '') + ' ' + String(x.color || '')).toLowerCase(); return t.indexOf(q) >= 0; }
     function drawRows() {
-      document.getElementById('count').textContent = '(' + cache.length + ')';
-      document.getElementById('delete-all').classList.toggle('hidden', !cache.length);
-      rowsEl.innerHTML = cache.length ? cache.map(function (x) { return rowHtml(s, x, editingId); }).join('')
-        : '<div class="p-12 text-center"><div class="font-x text-3xl">NO DATA</div><p class="text-zinc-500 mt-2">เพิ่มข้อมูลจากแบบฟอร์มด้านซ้าย</p></div>';
+      var shown = cache.filter(matches);
+      document.getElementById('adm-count').textContent = cache.length ? (q ? 'พบ ' + shown.length + ' จาก ' + cache.length + ' รายการ' : 'ทั้งหมด ' + cache.length + ' รายการ') : '';
+      rowsEl.innerHTML = shown.length ? shown.map(function (x) { return rowHtml(s, x); }).join('')
+        : cache.length ? '<div class="adm-empty"><h3>ไม่พบรายการที่ค้นหา</h3><p>ลองพิมพ์คำอื่น</p></div>'
+          : '<div class="adm-empty"><h3>ยังไม่มี' + esc(s.th) + '</h3><p>กดปุ่ม "+ เพิ่ม' + esc(s.one) + '" ด้านบนเพื่อเริ่มเพิ่มข้อมูล</p></div>';
+      document.getElementById('danger').innerHTML = cache.length ? '<div class="adm-danger"><div><h3>พื้นที่อันตราย</h3><p>ลบ' + esc(s.th) + 'ทั้งหมด ' + cache.length + ' รายการ กู้คืนไม่ได้</p></div><button type="button" class="btn btn--danger btn--sm" id="delete-all">ลบทั้งหมด…</button></div>' : '';
     }
     function render() {
-      return window.XPartsDB.col(s.col).all().then(function (rows) { cache = rows; drawRows(); });
+      return DB.col(s.col).all().then(function (rows) { if (my !== seq) return; cache = rows; drawRows(); })
+        .catch(function () { if (my !== seq) return; rowsEl.innerHTML = loadFail(); });
     }
+    document.getElementById('adm-q').addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); drawRows(); });
 
-    function startEdit(x) {
-      editingId = x.id;
-      form.reset();
-      Array.prototype.forEach.call(form.elements, function (el) {
-        if (!el.name || el.type === 'file') return;
-        if (el.name === 'remove_image') { el.checked = false; return; }
-        if (el.type === 'checkbox') { el.checked = !!x[el.name]; return; }
-        var v = x[el.name] == null ? '' : String(x[el.name]);
-        if (el.tagName === 'SELECT') {
-          var has = Array.prototype.some.call(el.options, function (o) { return o.value === v || o.text === v; });
-          if (!has && v) { var opt = document.createElement('option'); opt.textContent = v; el.appendChild(opt); }
-        }
-        el.value = v;
-        if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
-      });
-      if (imgBox) {
-        imgBox.classList.toggle('hidden', !x.image);
-        if (x.image) imgBox.querySelector('[data-edit-image-preview]').src = x.image;
-      }
-      syncSpinVisibility();
-      titleEl.textContent = '✎ EDIT ' + s.label;
-      submitBtn.textContent = 'SAVE CHANGES';
-      cancelBtn.classList.remove('hidden');
-      showNotice('กำลังแก้ไข: ' + (x.name || 'ไม่ระบุชื่อ'));
-      drawRows();
-      document.getElementById('form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-    function endEdit() {
-      editingId = null;
-      form.reset();
-      restoreDraft(form, draftKey);
-      if (imgBox) imgBox.classList.add('hidden');
-      syncSpinVisibility();
-      titleEl.textContent = '+ ADD ' + s.label;
-      submitBtn.textContent = 'SAVE TO DATABASE';
-      cancelBtn.classList.add('hidden');
-      notice.classList.add('hidden');
-      drawRows();
-    }
-    cancelBtn.addEventListener('click', endEdit);
-
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var d = {};
-      new FormData(form).forEach(function (v, k) { if (k !== 'image_file' && k !== 'metalCoat' && k !== 'remove_image') d[k] = v; });
-      if (s.hasMetalCoat) d.metalCoat = !!(form.metalCoat && form.metalCoat.checked);
-      var fileInput = form.querySelector('input[name="image_file"]');
-      var wasEditing = editingId;
-      var removeImg = !!(form.elements.remove_image && form.elements.remove_image.checked);
-      resolveImage(fileInput).then(function (url) {
-        if (wasEditing != null) {
-          if (url) d.image = url;            // new file chosen -> replace
-          else if (removeImg) d.image = '';  // "remove image" ticked -> clear
-          // otherwise d.image stays undefined -> existing image is kept
-          return window.XPartsDB.col(s.col).update(wasEditing, d);
-        }
-        d.image = url;
-        return window.XPartsDB.col(s.col).add(d);
-      }).then(function () {
-        if (wasEditing != null) {
-          endEdit();
-          showNotice('บันทึกการแก้ไขแล้ว - หน้าเว็บจะอัปเดตอัตโนมัติ');
-        } else {
-          form.reset();
-          clearDraft(draftKey);
-          syncSpinVisibility();
-          showNotice('บันทึกข้อมูลแล้ว - หน้าเว็บจะอัปเดตอัตโนมัติ');
-        }
-        setTimeout(function () { if (editingId == null) notice.classList.add('hidden'); }, 2500);
-        render();
-      }).catch(function (err) { showNotice(err.message || 'บันทึกไม่สำเร็จ'); });
-    });
-
-    rowsEl.addEventListener('click', function (e) {
-      var del = e.target.closest('[data-delete]');
-      if (del) {
-        var id = del.getAttribute('data-delete');
-        if (confirm('ยืนยันการลบข้อมูลนี้?')) {
-          window.XPartsDB.col(s.col).remove(id).then(function () {
-            if (editingId != null && String(editingId) === String(id)) endEdit();
-            render();
-          });
-        }
-        return;
-      }
-      var ed = e.target.closest('[data-edit]');
-      if (!ed) return;
-      var rid = ed.getAttribute('data-edit');
-      var item = cache.filter(function (x) { return String(x.id) === String(rid); })[0];
-      if (item) startEdit(item);
-    });
-    document.getElementById('delete-all').addEventListener('click', function () {
-      if (confirm('ยืนยันการลบข้อมูลทั้งหมดในหมวดนี้?')) window.XPartsDB.col(s.col).clear().then(function () { if (editingId != null) endEdit(); render(); });
-    });
-    render();
-  }
-
-  /* =========================================================
-     Block manager shared by ABOUT and RULES: banner "blocks"
-     (a *_sections collection), each holding its own cards
-     (a *_cards collection tied back via sectionId).
-     cfg: { sectionCol, cardCol, cardNeedsImage, cardImageOptional }
-     ========================================================= */
-  function drawBlocks(cfg) {
-    root.innerHTML =
-      '<div id="blocks-wrap" class="space-y-8 mb-8"></div>' +
-      '<section class="bg-white border-[3px] border-black box-cut shadow-[7px_7px_0_0_#caff04] p-6 max-w-xl">' +
-      '<h2 class="font-x text-2xl border-b-[3px] border-black pb-2">+ เพิ่มบล็อกใหม่ (แถบหัวข้อ)</h2>' +
-      '<form id="add-section-form" class="space-y-3 mt-4">' +
-      '<label class="block font-bold text-sm">ข้อความบนแถบหัวข้อ<input name="name" maxlength="120" class="field mt-1 w-full border-2 border-black p-3" placeholder="เช่น กติกาพิเศษ"></label>' +
-      '<button class="w-full bg-x-green text-black border-[3px] border-black font-x text-xl py-2 box-cut hover:bg-black hover:text-x-green transition-colors">เพิ่มบล็อก</button></form>' +
-      '<p id="block-notice" class="hidden mt-4 bg-black text-x-green p-3 font-bold text-sm"></p></section>';
-
-    var wrap = document.getElementById('blocks-wrap');
-    var notice = document.getElementById('block-notice');
-    function showNotice(msg) { notice.textContent = msg; notice.classList.remove('hidden'); }
-    var hasImageField = cfg.cardNeedsImage || cfg.cardImageOptional;
-    var editingCardId = null;
-    var lastSections = [];
-
-    function cardFieldsHtml() {
-      var f = '<label class="block font-bold text-xs">หัวข้อ<input name="name" maxlength="80" class="field mt-1 w-full border-2 border-black p-2"></label>';
-      if (cfg.cardNeedsImage) {
-        f += '<label class="block font-bold text-xs">คะแนน (Point)<input name="points" type="number" min="1" max="5" class="field mt-1 w-full border-2 border-black p-2"></label>';
-      }
-      if (hasImageField) {
-        f += '<label class="block font-bold text-xs md:col-span-2">รูปภาพ (ถ้ามี - อัปโหลดจากเครื่อง)' +
-          '<input name="image_file" type="file" accept="image/*" class="field mt-1 w-full border-2 border-black p-2 bg-white"></label>';
-      }
-      f += '<label class="block font-bold text-xs md:col-span-2">เนื้อหา<textarea name="description" rows="2" class="field mt-1 w-full border-2 border-black p-2"></textarea></label>';
-      return f;
-    }
-    function cardEditHtml(c) {
-      var f = '<form data-edit-card-form="' + c.id + '" class="bg-white border-[3px] border-black p-4 grid gap-2 md:col-span-2" style="background:#f3ffc2">' +
-        '<p class="font-x text-lg">✎ แก้ไขการ์ด</p>' +
-        '<label class="block font-bold text-xs">หัวข้อ<input name="name" maxlength="80" value="' + esc(c.name || '') + '" class="field mt-1 w-full border-2 border-black p-2 bg-white"></label>';
-      if (cfg.cardNeedsImage) {
-        f += '<label class="block font-bold text-xs">คะแนน (Point)<input name="points" type="number" min="1" max="5" value="' + esc(c.points == null ? '' : c.points) + '" class="field mt-1 w-full border-2 border-black p-2 bg-white"></label>';
-      }
-      if (hasImageField) {
-        f += '<div class="font-bold text-xs">รูปภาพ' + (c.image ? '<div class="flex items-center gap-3 mt-1"><img class="w-24 h-24 object-contain bg-white border-2 border-black" src="' + esc(c.image) + '" alt="">' +
-          '<label class="flex items-center gap-2"><input type="checkbox" name="remove_image" class="w-4 h-4"> ลบรูปเดิมออก</label></div>' : '') +
-          '<input name="image_file" type="file" accept="image/*" class="field mt-1 w-full border-2 border-black p-2 bg-white"></div>';
-      }
-      f += '<label class="block font-bold text-xs">เนื้อหา<textarea name="description" rows="3" class="field mt-1 w-full border-2 border-black p-2 bg-white">' + esc(c.description || '') + '</textarea></label>' +
-        '<div class="flex gap-2"><button class="bg-x-green border-2 border-black font-x text-lg px-4 py-2">SAVE CHANGES</button>' +
-        '<button type="button" data-cancel-edit-card class="bg-white border-2 border-black font-x text-lg px-4 py-2 hover:bg-black hover:text-white">CANCEL</button></div></form>';
-      return f;
-    }
-    function cardDisplayHtml(c) {
-      if (editingCardId != null && String(c.id) === String(editingCardId)) return cardEditHtml(c);
-      var thumb = hasImageField ? '<img class="thumb border-2 border-black" src="' + esc(c.image || window.XPartsDB.placeholder) + '" onerror="this.src=window.XPartsDB.placeholder">' : '';
-      var pointsLine = cfg.cardNeedsImage ? '<p class="text-xs text-zinc-500 font-bold">คะแนน: ' + esc(c.points || '-') + '</p>' : '';
-      return '<div class="bg-zinc-100 border-2 border-black p-4 flex gap-3">' + thumb +
-        '<div class="flex-1 min-w-0"><div class="flex justify-between gap-2 items-start">' +
-        '<strong class="font-x text-lg">' + esc(c.name || 'ไม่ระบุชื่อ') + '</strong>' +
-        '<span class="whitespace-nowrap"><button data-edit-card="' + c.id + '" class="font-bold text-xs hover:underline mr-3">แก้ไข</button>' +
-        '<button data-delete-card="' + c.id + '" class="text-x-red font-bold text-xs hover:underline">ลบ</button></span></div>' +
-        pointsLine +
-        '<p class="text-sm text-zinc-600 mt-1 break-words whitespace-pre-line">' + esc(c.description || '-') + '</p></div></div>';
-    }
-
-    function blockHtml(sec, cards) {
-      return '<div class="bg-white border-[3px] border-black box-cut overflow-hidden" data-section-block="' + sec.id + '">' +
-        '<div class="bg-zinc-950 px-6 py-4 flex justify-between items-center gap-3 flex-wrap">' +
-        '<h3 class="font-x text-2xl text-x-green break-words min-w-0">' + esc(sec.name) + '</h3>' +
-        '<span class="flex gap-2"><button data-edit-section="' + sec.id + '" class="bg-white text-black border-2 border-black px-3 py-1 text-xs font-bold hover:bg-x-green">แก้ไขชื่อบล็อก</button>' +
-        '<button data-delete-section="' + sec.id + '" class="bg-x-red text-white border-2 border-black px-3 py-1 text-xs font-bold hover:bg-black">ลบบล็อกนี้ (รวมการ์ดข้างใน)</button></span></div>' +
-        '<div class="p-6 grid md:grid-cols-2 gap-4">' +
-        (cards.length ? cards.map(cardDisplayHtml).join('') : '<p class="text-sm text-zinc-500 col-span-full">ยังไม่มีการ์ดในบล็อกนี้</p>') +
-        '</div>' +
-        '<form data-add-card="' + sec.id + '" class="p-6 pt-0 grid md:grid-cols-2 gap-3 md:items-end">' + cardFieldsHtml() +
-        '<button class="bg-x-green border-2 border-black font-x text-lg px-4 py-2 h-fit md:col-span-2">+ เพิ่มการ์ด</button></form>' +
-        '</div>';
-    }
-
-    function render() {
-      Promise.all([window.XPartsDB.col(cfg.sectionCol).all(), window.XPartsDB.col(cfg.cardCol).all()]).then(function (r) {
-        var sections = r[0], cards = r[1];
-        lastSections = sections;
-        wrap.innerHTML = sections.length ? sections.slice().reverse().map(function (sec) {
-          return blockHtml(sec, cards.filter(function (c) { return String(c.sectionId) === String(sec.id); }));
-        }).join('') : '<div class="bg-white border-[3px] border-black box-cut p-8 text-center"><p class="font-x text-2xl">NO DATA</p><p class="text-zinc-500 mt-2">เพิ่มบล็อกแรกจากแบบฟอร์มด้านล่าง</p></div>';
-        // Each block's "add card" form is rebuilt from scratch here, so
-        // restore whatever draft that section had going.
-        wrap.querySelectorAll('[data-add-card]').forEach(function (f) {
-          restoreDraft(f, 'blockcard:' + cfg.cardCol + ':' + f.getAttribute('data-add-card'));
+    function openForm(x) {
+      var editing = x != null, key = 'section:' + s.col;
+      var o = openDrawer((editing ? 'แก้ไข' : 'เพิ่ม') + s.one + (editing ? ': ' + (x.name || 'ไม่ระบุชื่อ') : 'ใหม่'), formBody(s), editing ? 'บันทึกการแก้ไข' : 'บันทึก');
+      var form = o.form;
+      var img = form.querySelector('[data-preview]'), fi = form.querySelector('input[name="image_file"]');
+      if (fi) previewable(fi, img);
+      var spinField = form.querySelector('[data-spin-field]'), cat = form.querySelector('[name="partsCategory"]');
+      function syncSpin() { if (!spinField || !cat) return; var lock = cat.value === 'Lock Chip'; spinField.hidden = lock; if (lock) spinField.querySelector('select').value = ''; }
+      if (cat) cat.addEventListener('change', syncSpin);
+      if (editing) {
+        Array.prototype.forEach.call(form.elements, function (el) {
+          if (!el.name || el.type === 'file' || el.name === 'remove_image') return;
+          if (el.type === 'checkbox') { el.checked = !!x[el.name]; return; }
+          var v = x[el.name] == null ? '' : String(x[el.name]);
+          if (el.tagName === 'SELECT' && v && !Array.prototype.some.call(el.options, function (op) { return op.value === v; })) { var op = document.createElement('option'); op.value = v; op.textContent = v; el.appendChild(op); }
+          el.value = v; if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
         });
-      });
-    }
-
-    var sectionForm = document.getElementById('add-section-form');
-    wireDraft(sectionForm, 'blocksection:' + cfg.sectionCol);
-    sectionForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var name = e.target.name.value.trim();
-      window.XPartsDB.col(cfg.sectionCol).add({ name: name }).then(function () {
-        e.target.reset();
-        clearDraft('blocksection:' + cfg.sectionCol);
-        showNotice('เพิ่มบล็อกแล้ว');
-        setTimeout(function () { notice.classList.add('hidden'); }, 2000);
-        render();
-      }).catch(function (err) { showNotice(err.message || 'เพิ่มไม่สำเร็จ'); });
-    });
-
-    // Delegated draft autosave for every (dynamically recreated) "add card"
-    // form inside a block.
-    wrap.addEventListener('input', function (e) {
-      var f = e.target.closest('[data-add-card]');
-      if (f) persistDraft(f, 'blockcard:' + cfg.cardCol + ':' + f.getAttribute('data-add-card'));
-    });
-    wrap.addEventListener('change', function (e) {
-      var f = e.target.closest('[data-add-card]');
-      if (f) persistDraft(f, 'blockcard:' + cfg.cardCol + ':' + f.getAttribute('data-add-card'));
-    });
-
-    wrap.addEventListener('submit', function (e) {
-      var ef = e.target.closest('[data-edit-card-form]');
-      if (ef) {
-        e.preventDefault();
-        var cid = ef.getAttribute('data-edit-card-form');
-        var ed = { name: ef.elements['name'].value.trim(), description: ef.elements['description'].value.trim() };
-        if (ef.elements['points']) ed.points = ef.elements['points'].value;
-        var efile = ef.querySelector('input[name="image_file"]');
-        var rm = !!(ef.elements['remove_image'] && ef.elements['remove_image'].checked);
-        resolveImage(efile).then(function (url) {
-          if (url) ed.image = url; else if (rm) ed.image = '';
-          return window.XPartsDB.col(cfg.cardCol).update(cid, ed);
-        }).then(function () { editingCardId = null; render(); })
-          .catch(function (err) { alert(err.message || 'บันทึกการแก้ไขไม่สำเร็จ'); });
-        return;
+        if (x.image && img) { img.src = x.image; img.closest('.adm-preview').hidden = false; form.querySelector('[data-rm-wrap]').hidden = false; }
+      } else {
+        if (restoreDraft(form, key)) { var tip = document.createElement('p'); tip.className = 'adm-tip warn'; tip.textContent = 'กู้คืนข้อมูลที่ค้างไว้จากครั้งก่อนให้แล้ว (เลือกรูปใหม่อีกครั้ง)'; o.querySelector('.adm-drawer__body').prepend(tip); }
+        form.addEventListener('input', function () { persistDraft(form, key); }); form.addEventListener('change', function () { persistDraft(form, key); });
       }
-      var f = e.target.closest('[data-add-card]');
-      if (!f) return;
-      e.preventDefault();
-      var sectionId = f.getAttribute('data-add-card');
-      var d = { name: f.name.value.trim(), description: (f.description ? f.description.value.trim() : ''), sectionId: sectionId };
-      if (f.points) d.points = f.points.value;
-      var fileInput = f.querySelector('input[name="image_file"]');
-      resolveImage(fileInput).then(function (url) {
-        if (url) d.image = url;
-        return window.XPartsDB.col(cfg.cardCol).add(d);
-      }).then(function () {
-        clearDraft('blockcard:' + cfg.cardCol + ':' + sectionId);
-        f.reset();
-        render();
-      }).catch(function (err) { showNotice(err.message || 'เพิ่มการ์ดไม่สำเร็จ'); });
-    });
-    wrap.addEventListener('click', function (e) {
-      var editCard = e.target.closest('[data-edit-card]');
-      if (editCard) { editingCardId = editCard.getAttribute('data-edit-card'); render(); return; }
-      if (e.target.closest('[data-cancel-edit-card]')) { editingCardId = null; render(); return; }
-      var editSec = e.target.closest('[data-edit-section]');
-      if (editSec) {
-        var sid = editSec.getAttribute('data-edit-section');
-        var sec = lastSections.filter(function (x) { return String(x.id) === String(sid); })[0];
-        var nn = prompt('แก้ไขข้อความบนแถบหัวข้อ', sec ? sec.name : '');
-        if (nn == null) return;
-        window.XPartsDB.col(cfg.sectionCol).update(sid, { name: nn.trim() }).then(render)
-          .catch(function (err) { alert(err.message || 'แก้ไขไม่สำเร็จ'); });
-        return;
-      }
-      var delSec = e.target.closest('[data-delete-section]');
-      if (delSec && confirm('ลบบล็อกนี้ทั้งหมด (รวมการ์ดข้างใน)?')) {
-        window.XPartsDB.col(cfg.sectionCol).remove(delSec.getAttribute('data-delete-section')).then(render);
-        return;
-      }
-      var delCard = e.target.closest('[data-delete-card]');
-      if (delCard && confirm('ลบการ์ดนี้?')) {
-        window.XPartsDB.col(cfg.cardCol).remove(delCard.getAttribute('data-delete-card')).then(render);
-      }
-    });
-    render();
-  }
-
-  /* =========================================================
-     ADMINS: create additional admin accounts from the panel.
-     Requires the real Node server - there is no local-storage
-     fallback, since admin accounts only make sense server-side.
-     ========================================================= */
-  function roleLabel(r) { return r === 'super' ? 'แอดมินหลัก' : 'แอดมินรอง'; }
-  function roleBadge(r) {
-    return '<span class="inline-block whitespace-nowrap px-2 py-1 text-xs font-bold ' + (r === 'super' ? 'bg-x-green text-black' : 'bg-zinc-800 text-white') + '">' + roleLabel(r) + '</span>';
-  }
-
-  function drawAdmins() {
-    if (!window.XPartsAuth.serverMode) {
-      root.innerHTML = '<div class="bg-white border-[3px] border-black box-cut p-8 max-w-xl">' +
-        '<p class="font-x text-3xl">ต้องรันผ่านเซิร์ฟเวอร์</p>' +
-        '<p class="text-zinc-600 mt-3">การจัดการบัญชีแอดมินต้องเชื่อมกับฐานข้อมูลฝั่งเซิร์ฟเวอร์ ตอนนี้หน้านี้ถูกเปิดเป็นไฟล์โดยตรง (ไม่ได้รันผ่าน Node) จึงใช้ฟีเจอร์นี้ไม่ได้</p>' +
-        '<p class="text-zinc-600 mt-2">วิธีแก้: เปิด terminal ในโฟลเดอร์โปรเจกต์ แล้วรัน <code class="bg-zinc-200 px-1">npm start</code> จากนั้นเข้าเว็บผ่าน <code class="bg-zinc-200 px-1">http://localhost:3000</code> (หรือโดเมนที่ deploy จริง) แทนการดับเบิลคลิกไฟล์ .html</p></div>';
-      return;
-    }
-
-    var isSuper = myRole === 'super';
-    var formSection = !isSuper ? '' :
-      '<section class="bg-white border-[3px] border-black box-cut shadow-[7px_7px_0_0_#caff04] p-6">' +
-      '<h2 class="font-x text-3xl border-b-[3px] border-black pb-2">+ เพิ่มแอดมินใหม่</h2>' +
-      '<form id="add-admin-form" class="space-y-4 mt-5">' +
-      '<label class="block font-bold text-sm">อีเมล<input name="email" type="email" required class="field mt-1 w-full border-2 border-black p-3" placeholder="admin2@example.com"></label>' +
-      '<label class="block font-bold text-sm">รหัสผ่าน' + passwordFieldHtml() + '</label>' +
-      '<label class="block font-bold text-sm">ระดับแอดมิน<select name="role" class="field mt-1 w-full border-2 border-black p-3 bg-white">' +
-      '<option value="admin" selected>แอดมินรอง (จัดการข้อมูลได้ แต่แก้ไขบัญชีแอดมินไม่ได้)</option>' +
-      '<option value="super">แอดมินหลัก (ทำได้ทุกอย่าง รวมถึงจัดการบัญชีแอดมิน)</option>' +
-      '</select></label>' +
-      '<button class="w-full bg-x-green text-black border-[3px] border-black font-x text-2xl py-3 box-cut hover:bg-black hover:text-x-green transition-colors">CREATE ADMIN</button></form>' +
-      '<p id="admin-notice" class="hidden mt-4 p-3 font-bold text-sm"></p></section>';
-
-    root.innerHTML =
-      '<div class="grid lg:grid-cols-[380px_minmax(0,1fr)] gap-7 items-start">' +
-      formSection +
-      '<section class="min-w-0' + (isSuper ? '' : ' lg:col-span-2') + '">' +
-      (isSuper ? '' : '<p class="bg-zinc-100 border-2 border-black p-4 font-bold text-sm mb-4">เฉพาะ "แอดมินหลัก" เท่านั้นที่เพิ่ม/ลบ/แก้ไขบัญชีแอดมินได้ คุณดูรายชื่อได้อย่างเดียว</p>') +
-      '<h2 class="font-x text-3xl md:text-4xl mb-4">แอดมินทั้งหมด <span id="admin-count" class="c-x-red"></span></h2>' +
-      '<div class="overflow-x-auto bg-white border-[3px] border-black box-cut shadow-[7px_7px_0_0_#09090b]">' +
-      '<table class="w-full text-left"><thead class="bg-black text-white font-x text-lg"><tr><th class="p-4">EMAIL</th><th class="p-4">ระดับ</th>' +
-      (isSuper ? '<th class="p-4">รหัสผ่าน</th><th class="p-4">ACTION</th>' : '') + '</tr></thead><tbody id="admin-rows"></tbody></table></div>' +
-      '<p id="admin-list-error" class="hidden mt-3 bg-red-600 text-white p-3 font-bold text-sm"></p></section></div>';
-
-    var form = document.getElementById('add-admin-form');
-    var listError = document.getElementById('admin-list-error');
-    var notice = document.getElementById('admin-notice');
-    if (form) wirePasswordToggles(form);
-    function showNotice(msg, ok) {
-      if (!notice) { alert(msg); return; }
-      notice.className = 'mt-4 p-3 font-bold text-sm ' + (ok ? 'bg-black text-x-green' : 'bg-red-600 text-white');
-      notice.textContent = msg;
-      notice.classList.remove('hidden');
-    }
-
-    function adminRowHtml(a) {
-      var isSelf = a.email === myEmail;
-      var canViewPw = !a.protected || isSelf; // only the protected account itself may reveal its own password
-      var cells = '<td class="p-4 font-bold">' + esc(a.email) + (isSelf ? ' <span class="text-xs text-zinc-400">(คุณ)</span>' : '') + '</td>' +
-        '<td class="p-4 whitespace-nowrap">' + roleBadge(a.role) + '</td>';
-      if (isSuper) {
-        cells += '<td class="p-4">' + (canViewPw ?
-          '<span data-pw-cell="' + esc(a.email) + '" class="font-mono text-xs text-zinc-400">••••••••</span> ' +
-          '<button data-view-pw="' + esc(a.email) + '" class="text-xs font-bold underline hover:text-x-red">ดูรหัส</button>' :
-          '<span class="text-xs text-zinc-400">ซ่อนไว้</span>') + '</td>';
-        var canManage = !a.protected || isSelf; // only the protected account itself may change its own role/password
-        var actions = '';
-        if (!isSelf && canManage) {
-          actions += '<button data-toggle-role="' + esc(a.email) + '" data-role="' + a.role + '" class="bg-zinc-800 text-white border-2 border-black px-3 py-2 text-xs font-bold hover:bg-black mr-2">' +
-            (a.role === 'super' ? 'ลดเป็นแอดมินรอง' : 'ตั้งเป็นแอดมินหลัก') + '</button>';
-        }
-        if (canManage) {
-          actions += '<button data-reset-pw="' + esc(a.email) + '" class="bg-zinc-800 text-white border-2 border-black px-3 py-2 text-xs font-bold hover:bg-black mr-2">รีเซ็ตรหัสผ่าน</button>';
-        }
-        if (!isSelf && !a.protected) {
-          actions += '<button data-delete-admin="' + esc(a.email) + '" class="bg-red-600 text-white border-2 border-black px-3 py-2 text-xs font-bold hover:bg-black">DELETE</button>';
-        }
-        if (!actions) actions = '<span class="text-xs text-zinc-400">แก้ไขได้เฉพาะเจ้าของบัญชีนี้</span>';
-        cells += '<td class="p-4 whitespace-nowrap">' + actions + '</td>';
-      }
-      return '<tr class="border-b-2 border-zinc-200">' + cells + '</tr>';
-    }
-
-    function render() {
-      listError.classList.add('hidden');
-      apiFetch('/api/admins').then(function (rows) {
-        document.getElementById('admin-count').textContent = '(' + rows.length + ')';
-        document.getElementById('admin-rows').innerHTML = rows.length ? rows.map(adminRowHtml).join('')
-          : '<tr><td colspan="' + (isSuper ? 4 : 2) + '" class="p-8 text-center text-zinc-500">ยังไม่มีข้อมูลแอดมิน</td></tr>';
-      }).catch(function (err) {
-        listError.textContent = 'โหลดรายชื่อแอดมินไม่สำเร็จ: ' + (err.message || 'unknown error');
-        listError.classList.remove('hidden');
-      });
-    }
-
-    if (form) {
+      syncSpin();
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        var email = form.email.value.trim();
-        var password = form.password.value;
-        var role = form.role.value;
-        apiFetch('/api/admins', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: password, role: role }) })
-          .then(function () {
-            form.reset();
-            showNotice('สร้างแอดมินใหม่แล้ว - ใช้อีเมล/รหัสผ่านนี้ล็อกอินได้ทันที', true);
-            setTimeout(function () { notice.classList.add('hidden'); }, 3000);
-            render();
-          }).catch(function (err) { showNotice(err.message || 'สร้างไม่สำเร็จ', false); });
+        var d = {}; new FormData(form).forEach(function (v, k) { if (k !== 'image_file' && k !== 'metalCoat' && k !== 'remove_image') d[k] = v; });
+        if (s.hasMetalCoat) d.metalCoat = !!form.metalCoat.checked;
+        var rm = !!(form.elements.remove_image && form.elements.remove_image.checked);
+        busy(o.submitBtn, true);
+        resolveImage(fi).then(function (url) {
+          if (editing) { if (url) d.image = url; else if (rm) d.image = ''; return DB.col(s.col).update(x.id, d); }
+          d.image = url; return DB.col(s.col).add(d);
+        }).then(function () {
+          if (!editing) clearDraft(key);
+          o.close(); toast(editing ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มข้อมูลแล้ว — หน้าเว็บอัปเดตอัตโนมัติ'); render();
+        }).catch(function (err) { busy(o.submitBtn, false); toast(err.message || 'บันทึกไม่สำเร็จ', true); });
       });
     }
-
-    document.getElementById('admin-rows').addEventListener('click', function (e) {
-      var viewBtn = e.target.closest('[data-view-pw]');
-      if (viewBtn) {
-        var viewEmail = viewBtn.getAttribute('data-view-pw');
-        var cell = document.querySelector('[data-pw-cell="' + viewEmail.replace(/"/g, '\\"') + '"]');
-        if (viewBtn.getAttribute('data-shown') === '1') {
-          if (cell) cell.textContent = '••••••••';
-          viewBtn.textContent = 'ดูรหัส';
-          viewBtn.setAttribute('data-shown', '0');
-          return;
-        }
-        apiFetch('/api/admins/' + encodeURIComponent(viewEmail) + '/password').then(function (v) {
-          if (cell) cell.textContent = v.password;
-          viewBtn.textContent = 'ซ่อนรหัส';
-          viewBtn.setAttribute('data-shown', '1');
-        }).catch(function (err) { showNotice(err.message || 'ดูรหัสไม่สำเร็จ', false); });
+    document.getElementById('add-btn').addEventListener('click', function () { openForm(null); });
+    root.onclick = function (e) {
+      if (e.target.closest('[data-retry]')) { rowsEl.innerHTML = skel(); render(); return; }
+      var ed = e.target.closest('[data-edit]');
+      if (ed) { var it = cache.filter(function (x) { return String(x.id) === ed.getAttribute('data-edit'); })[0]; if (it) openForm(it); return; }
+      var del = e.target.closest('[data-delete]');
+      if (del) {
+        var id = del.getAttribute('data-delete'), it2 = cache.filter(function (x) { return String(x.id) === id; })[0];
+        confirmDialog({ title: 'ลบ "' + ((it2 && it2.name) || 'รายการนี้') + '" ใช่ไหม?', message: 'ข้อมูลนี้จะหายจากหน้าเว็บทันทีและกู้คืนไม่ได้', yes: 'ลบรายการนี้', danger: true }).then(function (ok) {
+          if (ok) DB.col(s.col).remove(id).then(function () { toast('ลบแล้ว'); render(); }).catch(function (er) { toast(er.message || 'ลบไม่สำเร็จ', true); });
+        });
         return;
       }
-      var toggle = e.target.closest('[data-toggle-role]');
-      if (toggle) {
-        var email = toggle.getAttribute('data-toggle-role');
-        var newRole = toggle.getAttribute('data-role') === 'super' ? 'admin' : 'super';
-        if (!confirm((newRole === 'super' ? 'ตั้งให้ ' : 'ลดระดับ ') + email + (newRole === 'super' ? ' เป็นแอดมินหลัก?' : ' เป็นแอดมินรอง?'))) return;
-        apiFetch('/api/admins/' + encodeURIComponent(email), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: newRole }) })
-          .then(render).catch(function (err) { showNotice(err.message || 'แก้ไขไม่สำเร็จ', false); });
-        return;
+      if (e.target.closest('#delete-all')) {
+        confirmDialog({ title: 'ลบ' + s.th + 'ทั้งหมด?', message: 'จะลบ ' + cache.length + ' รายการ และกู้คืนไม่ได้ (แนะนำให้ดาวน์โหลดข้อมูลสำรองก่อน)', typed: 'ลบทั้งหมด', yes: 'ลบทั้งหมด', danger: true }).then(function (ok) {
+          if (ok) DB.col(s.col).clear().then(function () { toast('ลบทั้งหมดแล้ว'); render(); }).catch(function (er) { toast(er.message || 'ลบไม่สำเร็จ', true); });
+        });
       }
-      var resetBtn = e.target.closest('[data-reset-pw]');
-      if (resetBtn) {
-        var target = resetBtn.getAttribute('data-reset-pw');
-        var pw = prompt('ตั้งรหัสผ่านใหม่ให้ ' + target + ' (อย่างน้อย 6 ตัวอักษร):');
-        if (pw == null) return;
-        if (pw.length < 6) { showNotice('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร', false); return; }
-        apiFetch('/api/admins/' + encodeURIComponent(target), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) })
-          .then(function () { showNotice('เปลี่ยนรหัสผ่านของ ' + target + ' แล้ว', true); setTimeout(function () { notice.classList.add('hidden'); }, 3000); })
-          .catch(function (err) { showNotice(err.message || 'แก้ไขไม่สำเร็จ', false); });
-        return;
-      }
-      var delBtn = e.target.closest('[data-delete-admin]');
-      if (delBtn) {
-        var delEmail = delBtn.getAttribute('data-delete-admin');
-        if (!confirm('ยืนยันลบแอดมิน ' + delEmail + '?')) return;
-        apiFetch('/api/admins/' + encodeURIComponent(delEmail), { method: 'DELETE' })
-          .then(render).catch(function (err) { showNotice(err.message || 'ลบไม่สำเร็จ', false); });
-      }
-    });
+    };
     render();
+  }
+
+  /* =========================================================
+     Block manager for ABOUT / RULES
+     ========================================================= */
+  function drawBlocks(cfg) {
+    var s = current, my = ++seq, hasImg = cfg.cardNeedsImage || cfg.cardImageOptional;
+    var sections = [], cards = [];
+    root.innerHTML = head(s, '<button type="button" class="btn btn--accent" id="add-block">+ เพิ่มบล็อกใหม่</button>') +
+      '<div class="adm-tip">บล็อก = หัวข้อใหญ่บนหน้าเว็บ (เช่น "กติกาพิเศษ") ภายในมีการ์ดหลายใบ เพิ่มการ์ดได้ที่ปุ่ม "+ เพิ่มการ์ด" ในแต่ละบล็อก</div><div id="blocks">' + skel() + '</div>';
+    var wrap = document.getElementById('blocks');
+
+    function cardRow(c) {
+      var thumb = hasImg ? '<img class="adm-thumb" src="' + esc(c.image || DB.placeholder) + '" onerror="this.src=window.XPartsDB.placeholder" alt="">' : '';
+      return '<div class="adm-row">' + thumb + '<div class="adm-row__body"><div class="adm-row__name">' + esc(c.name || 'ไม่ระบุชื่อ') + '</div>' +
+        (cfg.cardNeedsImage ? '<div class="adm-meta"><span class="badge">คะแนน ' + esc(c.points == null || c.points === '' ? '-' : c.points) + '</span></div>' : '') +
+        '<div class="adm-row__desc" style="-webkit-line-clamp:3">' + esc(c.description || '') + '</div></div>' +
+        '<div class="adm-row__act"><button class="btn btn--ghost btn--sm" data-edit-card="' + c.id + '">แก้ไข</button><button class="btn btn--ghost btn--sm" style="color:var(--danger)" data-delete-card="' + c.id + '">ลบ</button></div></div>';
+    }
+    function draw() {
+      wrap.innerHTML = sections.length ? sections.slice().reverse().map(function (sec) {
+        var cs = cards.filter(function (c) { return String(c.sectionId) === String(sec.id); });
+        return '<section class="blk"><div class="blk__head"><h3>' + esc(sec.name) + '</h3><span style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button class="btn btn--ghost btn--sm" data-add-card="' + sec.id + '">+ เพิ่มการ์ด</button>' +
+          '<button class="btn btn--ghost btn--sm" data-rename="' + sec.id + '">เปลี่ยนชื่อบล็อก</button>' +
+          '<button class="btn btn--ghost btn--sm" data-del-section="' + sec.id + '">ลบบล็อก</button></span></div>' +
+          '<div class="blk__body">' + (cs.length ? cs.map(cardRow).join('') : '<div class="adm-empty" style="padding:22px"><p>ยังไม่มีการ์ดในบล็อกนี้ — กด "+ เพิ่มการ์ด"</p></div>') + '</div></section>';
+      }).join('') : '<div class="adm-list"><div class="adm-empty"><h3>ยังไม่มีบล็อก</h3><p>กด "+ เพิ่มบล็อกใหม่" เพื่อสร้างหัวข้อแรก</p></div></div>';
+    }
+    function render() {
+      return Promise.all([DB.col(cfg.sectionCol).all(), DB.col(cfg.cardCol).all()]).then(function (r) { if (my !== seq) return; sections = r[0]; cards = r[1]; draw(); })
+        .catch(function () { if (my !== seq) return; wrap.innerHTML = '<div class="adm-list">' + loadFail() + '</div>'; });
+    }
+    function cardForm(sectionId, c) {
+      var editing = !!c, key = 'blockcard:' + cfg.cardCol + ':' + sectionId;
+      var body = '<fieldset class="adm-fs"><legend>เนื้อหาการ์ด</legend><div class="adm-field"><label for="c-name">หัวข้อ</label><input id="c-name" name="name" maxlength="80" class="input"></div>' +
+        (cfg.cardNeedsImage ? '<div class="adm-field"><label for="c-pt">คะแนน (Point) 1-5</label><input id="c-pt" name="points" type="number" min="1" max="5" class="input"></div>' : '') +
+        '<div class="adm-field"><label for="c-desc">เนื้อหา</label><textarea id="c-desc" name="description" rows="4" class="textarea"></textarea></div></fieldset>' +
+        (hasImg ? '<fieldset class="adm-fs"><legend>รูปภาพ' + (cfg.cardNeedsImage ? '' : ' (ไม่บังคับ)') + '</legend><div class="adm-field"><label for="c-img">เลือกรูปจากเครื่อง</label><input id="c-img" name="image_file" type="file" accept="image/*" class="input" style="padding:8px"></div>' +
+          '<div class="adm-preview" hidden><img data-preview alt="ตัวอย่างรูป"><label class="adm-check" data-rm-wrap hidden><input type="checkbox" name="remove_image"> ลบรูปเดิมออก</label></div></fieldset>' : '');
+      var o = openDrawer(editing ? 'แก้ไขการ์ด' : 'เพิ่มการ์ดใหม่', body, editing ? 'บันทึกการแก้ไข' : 'เพิ่มการ์ด'), form = o.form;
+      var fi = form.querySelector('input[name="image_file"]'), img = form.querySelector('[data-preview]');
+      if (fi) previewable(fi, img);
+      if (editing) {
+        form.name.value = c.name || ''; form.description.value = c.description || ''; if (form.points) form.points.value = c.points == null ? '' : c.points;
+        if (c.image && img) { img.src = c.image; img.closest('.adm-preview').hidden = false; form.querySelector('[data-rm-wrap]').hidden = false; }
+      } else {
+        restoreDraft(form, key);
+        form.addEventListener('input', function () { persistDraft(form, key); }); form.addEventListener('change', function () { persistDraft(form, key); });
+      }
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var d = { name: form.name.value.trim(), description: form.description.value.trim() };
+        if (form.points) d.points = form.points.value;
+        var rm = !!(form.elements.remove_image && form.elements.remove_image.checked);
+        busy(o.submitBtn, true);
+        resolveImage(fi).then(function (url) {
+          if (editing) { if (url) d.image = url; else if (rm) d.image = ''; return DB.col(cfg.cardCol).update(c.id, d); }
+          d.sectionId = sectionId; if (url) d.image = url; return DB.col(cfg.cardCol).add(d);
+        }).then(function () { if (!editing) clearDraft(key); o.close(); toast(editing ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มการ์ดแล้ว'); render(); })
+          .catch(function (err) { busy(o.submitBtn, false); toast(err.message || 'บันทึกไม่สำเร็จ', true); });
+      });
+    }
+    document.getElementById('add-block').addEventListener('click', function () {
+      textDialog({ title: 'เพิ่มบล็อกใหม่', message: 'พิมพ์ข้อความที่จะแสดงเป็นหัวข้อใหญ่บนหน้าเว็บ', value: '', yes: 'เพิ่มบล็อก', validate: function (v) { return v.trim() ? '' : 'กรุณาพิมพ์ชื่อบล็อก'; } }).then(function (v) {
+        if (v == null) return;
+        DB.col(cfg.sectionCol).add({ name: v.trim() }).then(function () { toast('เพิ่มบล็อกแล้ว'); render(); }).catch(function (er) { toast(er.message || 'เพิ่มไม่สำเร็จ', true); });
+      });
+    });
+    root.onclick = function (e) {
+      if (e.target.closest('[data-retry]')) { wrap.innerHTML = skel(); render(); return; }
+      var ac = e.target.closest('[data-add-card]'); if (ac) { cardForm(ac.getAttribute('data-add-card'), null); return; }
+      var ec = e.target.closest('[data-edit-card]');
+      if (ec) { var c = cards.filter(function (x) { return String(x.id) === ec.getAttribute('data-edit-card'); })[0]; if (c) cardForm(c.sectionId, c); return; }
+      var rn = e.target.closest('[data-rename]');
+      if (rn) {
+        var sid = rn.getAttribute('data-rename'), sec = sections.filter(function (x) { return String(x.id) === sid; })[0];
+        textDialog({ title: 'เปลี่ยนชื่อบล็อก', value: sec ? sec.name : '', validate: function (v) { return v.trim() ? '' : 'ชื่อบล็อกต้องไม่ว่าง'; } }).then(function (v) {
+          if (v == null) return;
+          DB.col(cfg.sectionCol).update(sid, { name: v.trim() }).then(function () { toast('เปลี่ยนชื่อแล้ว'); render(); }).catch(function (er) { toast(er.message || 'ไม่สำเร็จ', true); });
+        });
+        return;
+      }
+      var ds = e.target.closest('[data-del-section]');
+      if (ds) {
+        var id = ds.getAttribute('data-del-section'), sc = sections.filter(function (x) { return String(x.id) === id; })[0];
+        var n = cards.filter(function (c2) { return String(c2.sectionId) === id; }).length;
+        confirmDialog({ title: 'ลบบล็อก "' + (sc ? sc.name : '') + '" ใช่ไหม?', message: 'การ์ดข้างในอีก ' + n + ' ใบจะถูกลบไปด้วย และกู้คืนไม่ได้', yes: 'ลบบล็อกนี้', danger: true }).then(function (ok) {
+          if (ok) DB.col(cfg.sectionCol).remove(id).then(function () { toast('ลบบล็อกแล้ว'); render(); }).catch(function (er) { toast(er.message || 'ลบไม่สำเร็จ', true); });
+        });
+        return;
+      }
+      var dc = e.target.closest('[data-delete-card]');
+      if (dc) {
+        var cid = dc.getAttribute('data-delete-card'), cc = cards.filter(function (x) { return String(x.id) === cid; })[0];
+        confirmDialog({ title: 'ลบการ์ด "' + ((cc && cc.name) || '') + '" ใช่ไหม?', message: 'กู้คืนไม่ได้', yes: 'ลบการ์ด', danger: true }).then(function (ok) {
+          if (ok) DB.col(cfg.cardCol).remove(cid).then(function () { toast('ลบการ์ดแล้ว'); render(); }).catch(function (er) { toast(er.message || 'ลบไม่สำเร็จ', true); });
+        });
+      }
+    };
+    render();
+  }
+
+  /* =========================================================
+     Admins
+     ========================================================= */
+  function roleBadge(r) { return '<span class="badge ' + (r === 'super' ? 'badge--super' : 'badge--sub') + '">' + (r === 'super' ? 'แอดมินหลัก' : 'แอดมินรอง') + '</span>'; }
+  function drawAdmins() {
+    var s = current, my = ++seq;
+    if (!window.XPartsAuth.serverMode) {
+      root.innerHTML = head(s) + '<div class="adm-card"><h2>ต้องเปิดผ่านเซิร์ฟเวอร์</h2><p>การจัดการบัญชีผู้ดูแลต้องเชื่อมกับฐานข้อมูล ตอนนี้เปิดหน้านี้เป็นไฟล์โดยตรง จึงใช้ไม่ได้ วิธีแก้: รัน <code>npm start</code> แล้วเข้าที่ <code>http://localhost:3000</code></p></div>';
+      return;
+    }
+    var isSuper = myRole === 'super', admins = [];
+    root.innerHTML = head(s, isSuper ? '<button type="button" class="btn btn--accent" id="add-admin">+ เพิ่มผู้ดูแล</button>' : '') +
+      (isSuper ? '' : '<div class="adm-tip warn">เฉพาะ "แอดมินหลัก" เท่านั้นที่เพิ่ม ลบ หรือแก้ไขบัญชีได้ คุณดูรายชื่อได้อย่างเดียว</div>') +
+      '<div id="admin-box">' + skel() + '</div>';
+    var box = document.getElementById('admin-box');
+
+    function tableRow(a) {
+      var self = a.email === myEmail, canView = !a.protected || self, canManage = !a.protected || self;
+      var c = '<td><b>' + esc(a.email) + '</b>' + (self ? ' <span class="adm-count">(คุณ)</span>' : '') + '</td><td>' + roleBadge(a.role) + '</td>';
+      if (isSuper) {
+        c += '<td>' + (canView ? '<span data-pw-cell="' + esc(a.email) + '" style="font-family:monospace">••••••••</span> <button class="link-btn" data-view-pw="' + esc(a.email) + '">ดูรหัส</button>' : '<span class="adm-count">ซ่อนไว้</span>') + '</td>';
+        var act = '';
+        if (!self && canManage) act += '<button class="btn btn--ghost btn--sm" data-toggle-role="' + esc(a.email) + '" data-role="' + a.role + '">' + (a.role === 'super' ? 'ลดเป็นแอดมินรอง' : 'ตั้งเป็นแอดมินหลัก') + '</button>';
+        if (canManage) act += '<button class="btn btn--ghost btn--sm" data-reset-pw="' + esc(a.email) + '">รีเซ็ตรหัสผ่าน</button>';
+        if (!self && !a.protected) act += '<button class="btn btn--ghost btn--sm" style="color:var(--danger)" data-delete-admin="' + esc(a.email) + '">ลบ</button>';
+        c += '<td><div class="acts">' + (act || '<span class="adm-count">แก้ไขได้เฉพาะเจ้าของบัญชี</span>') + '</div></td>';
+      }
+      return '<tr>' + c + '</tr>';
+    }
+    function render() {
+      return apiFetch('/api/admins').then(function (rows) {
+        if (my !== seq) return; admins = rows;
+        box.innerHTML = '<p class="adm-count" style="margin-bottom:8px">ทั้งหมด ' + rows.length + ' บัญชี</p><div class="adm-tablewrap"><table class="adm-table"><thead><tr><th>อีเมล (Email)</th><th>ระดับ</th>' + (isSuper ? '<th>รหัสผ่าน</th><th>จัดการ</th>' : '') + '</tr></thead><tbody>' +
+          (rows.length ? rows.map(tableRow).join('') : '<tr><td colspan="4" class="adm-empty">ยังไม่มีผู้ดูแล</td></tr>') + '</tbody></table></div>';
+      }).catch(function (err) { if (my !== seq) return; box.innerHTML = '<div class="adm-list">' + loadFail(err.message) + '</div>'; });
+    }
+    var addBtn = document.getElementById('add-admin');
+    if (addBtn) addBtn.addEventListener('click', function () {
+      var o = openDrawer('เพิ่มผู้ดูแลใหม่', '<fieldset class="adm-fs"><legend>บัญชีใหม่</legend>' +
+        '<div class="adm-field"><label for="a-email">อีเมล (Email)</label><input id="a-email" name="email" type="email" class="input" placeholder="admin2@example.com" autocomplete="off"></div>' +
+        '<div class="adm-field"><label for="a-pw">รหัสผ่าน (Password)</label>' + pwHtml('a-pw', 'password') + '</div>' +
+        '<div class="adm-field"><label for="a-role">ระดับ</label><select id="a-role" name="role" class="select"><option value="admin">แอดมินรอง — จัดการข้อมูลได้ แต่จัดการบัญชีไม่ได้</option><option value="super">แอดมินหลัก — ทำได้ทุกอย่าง รวมถึงจัดการบัญชี</option></select></div></fieldset>' +
+        '<p class="adm-tip warn">ผู้ใช้ใหม่ล็อกอินด้วยอีเมลและรหัสผ่านนี้ได้ทันที</p>', 'สร้างบัญชี');
+      wirePw(o);
+      o.form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var f = o.form, em = f.email.value.trim(), pw = f.password.value;
+        if (!/^\S+@\S+\.\S+$/.test(em)) { toast('กรุณากรอกอีเมลให้ถูกต้อง', true); f.email.focus(); return; }
+        if (pw.length < 6) { toast('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร', true); f.password.focus(); return; }
+        busy(o.submitBtn, true, 'กำลังสร้าง…');
+        apiFetch('/api/admins', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em, password: pw, role: f.role.value }) })
+          .then(function () { o.close(); toast('สร้างผู้ดูแลใหม่แล้ว'); render(); })
+          .catch(function (err) { busy(o.submitBtn, false); toast(err.message || 'สร้างไม่สำเร็จ', true); });
+      });
+    });
+    root.onclick = function (e) {
+      if (e.target.closest('[data-retry]')) { box.innerHTML = skel(); render(); return; }
+      var vb = e.target.closest('[data-view-pw]');
+      if (vb) {
+        var em = vb.getAttribute('data-view-pw'), cell = Array.prototype.filter.call(root.querySelectorAll('[data-pw-cell]'), function (n) { return n.getAttribute('data-pw-cell') === em; })[0];
+        if (vb.getAttribute('data-shown') === '1') { cell.textContent = '••••••••'; vb.textContent = 'ดูรหัส'; vb.setAttribute('data-shown', '0'); return; }
+        apiFetch('/api/admins/' + encodeURIComponent(em) + '/password').then(function (v) { cell.textContent = v.password; vb.textContent = 'ซ่อน'; vb.setAttribute('data-shown', '1'); }).catch(function (er) { toast(er.message || 'ดูรหัสไม่สำเร็จ', true); });
+        return;
+      }
+      var tg = e.target.closest('[data-toggle-role]');
+      if (tg) {
+        var email = tg.getAttribute('data-toggle-role'), nr = tg.getAttribute('data-role') === 'super' ? 'admin' : 'super';
+        confirmDialog({ title: (nr === 'super' ? 'ตั้งเป็นแอดมินหลัก' : 'ลดเป็นแอดมินรอง') + '?', message: email, yes: 'ยืนยัน' }).then(function (ok) {
+          if (ok) apiFetch('/api/admins/' + encodeURIComponent(email), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: nr }) }).then(function () { toast('เปลี่ยนระดับแล้ว'); render(); }).catch(function (er) { toast(er.message || 'ไม่สำเร็จ', true); });
+        });
+        return;
+      }
+      var rs = e.target.closest('[data-reset-pw]');
+      if (rs) {
+        var t = rs.getAttribute('data-reset-pw');
+        textDialog({ title: 'ตั้งรหัสผ่านใหม่', message: 'สำหรับ ' + t, password: true, yes: 'เปลี่ยนรหัสผ่าน', validate: function (v) { return v.length < 6 ? 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' : ''; } }).then(function (pw) {
+          if (pw == null) return;
+          apiFetch('/api/admins/' + encodeURIComponent(t), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) }).then(function () { toast('เปลี่ยนรหัสผ่านของ ' + t + ' แล้ว'); }).catch(function (er) { toast(er.message || 'ไม่สำเร็จ', true); });
+        });
+        return;
+      }
+      var dl = e.target.closest('[data-delete-admin]');
+      if (dl) {
+        var de = dl.getAttribute('data-delete-admin');
+        confirmDialog({ title: 'ลบผู้ดูแล ' + de + ' ใช่ไหม?', message: 'บัญชีนี้จะเข้าระบบไม่ได้อีก', yes: 'ลบบัญชี', danger: true }).then(function (ok) {
+          if (ok) apiFetch('/api/admins/' + encodeURIComponent(de), { method: 'DELETE' }).then(function () { toast('ลบบัญชีแล้ว'); render(); }).catch(function (er) { toast(er.message || 'ลบไม่สำเร็จ', true); });
+        });
+      }
+    };
+    render();
+  }
+
+  /* =========================================================
+     Backup / restore
+     ========================================================= */
+  function drawBackup() {
+    var s = current; ++seq;
+    if (!window.XPartsAuth.serverMode) { root.innerHTML = head(s) + '<div class="adm-card"><h2>ต้องเปิดผ่านเซิร์ฟเวอร์</h2><p>ฟีเจอร์สำรองข้อมูลใช้ได้เมื่อเปิดเว็บผ่านเซิร์ฟเวอร์เท่านั้น</p></div>'; return; }
+    root.innerHTML = head(s) +
+      '<div class="adm-card"><h2>1. ดาวน์โหลดข้อมูลสำรอง</h2><p>ได้ไฟล์ .json ที่รวมข้อมูลทุกหมวด (รูปภาพที่อัปโหลดไม่รวมในไฟล์) ควรทำก่อนลบหรือแก้ข้อมูลจำนวนมาก</p><a class="btn btn--primary" href="/api/backup" download>ดาวน์โหลดไฟล์สำรอง</a></div>' +
+      (myRole === 'super' ? '<div class="adm-card"><h2>2. กู้คืนจากไฟล์สำรอง</h2><div class="adm-tip warn">ข้อมูลหมวดที่อยู่ในไฟล์จะ<b>ถูกแทนที่ทั้งหมด</b> กรุณาตรวจสอบไฟล์ก่อน</div>' +
+        '<label class="btn btn--ghost" style="cursor:pointer">เลือกไฟล์สำรอง…<input id="restore-file" type="file" accept=".json,application/json" hidden></label></div>' :
+        '<div class="adm-tip warn">การกู้คืนข้อมูลทำได้เฉพาะแอดมินหลัก</div>');
+    var rf = document.getElementById('restore-file');
+    if (rf) rf.addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      f.text().then(function (t) {
+        var data; try { data = JSON.parse(t); } catch (err) { toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองที่ถูกต้อง (JSON)', true); return; }
+        confirmDialog({ title: 'กู้คืนจากไฟล์ "' + f.name + '" ?', message: 'ข้อมูลหมวดที่อยู่ในไฟล์จะถูกแทนที่ทั้งหมด และกู้คืนไม่ได้', typed: 'กู้คืน', yes: 'กู้คืนข้อมูล', danger: true }).then(function (ok) {
+          if (!ok) return;
+          apiFetch('/api/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+            .then(function (v) { toast('กู้คืนแล้ว: ' + (v.restored || []).join(', ')); }).catch(function (er) { toast(er.message || 'กู้คืนไม่สำเร็จ', true); });
+        });
+      });
+    });
   }
 
   function drawCurrent() {
-    if (current.kind === 'about-blocks') drawBlocks({ sectionCol: 'about_sections', cardCol: 'about_cards', cardNeedsImage: false, cardImageOptional: true });
-    else if (current.kind === 'rules-blocks') drawBlocks({ sectionCol: 'rules_sections', cardCol: 'rules_cards', cardNeedsImage: true });
-    else if (current.kind === 'admins-custom') drawAdmins();
+    root.onclick = null;
+    var k = current.kind;
+    if (k === 'about-blocks') drawBlocks({ sectionCol: 'about_sections', cardCol: 'about_cards', cardNeedsImage: false, cardImageOptional: true });
+    else if (k === 'rules-blocks') drawBlocks({ sectionCol: 'rules_sections', cardCol: 'rules_cards', cardNeedsImage: true });
+    else if (k === 'admins-custom') drawAdmins();
+    else if (k === 'backup') drawBackup();
     else drawSection();
+    document.title = current.th + ' | จัดการระบบ XParts Hub';
   }
-
   tabs.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-tab]');
-    if (!b) return;
-    current = SECTIONS.filter(function (s) { return s.col === b.getAttribute('data-tab'); })[0];
-    drawTabs();
-    drawCurrent();
+    var b = e.target.closest('[data-tab]'); if (!b) return;
+    current = SECTIONS[b.getAttribute('data-tab')];
+    drawTabs(); drawCurrent();
+    document.getElementById('adm-side').classList.remove('open'); document.getElementById('menu-btn').setAttribute('aria-expanded', 'false');
+    window.scrollTo(0, 0);
   });
 
   Promise.all([
-    window.XPartsDB.col('categories').all().catch(function () { return []; }),
+    DB.col('categories').all().catch(function () { return []; }),
     window.XPartsAuth.me().catch(function () { return {}; })
   ]).then(function (r) {
-    var c = r[0], me = r[1];
-    if (c.length) typeOptions = c.map(function (x) { return String(x.name).toUpperCase(); });
-    myEmail = me.email || '';
-    myRole = me.role || 'admin';
-    drawTabs();
-    drawCurrent();
+    if (r[0].length) typeOptions = r[0].map(function (x) { return String(x.name).toUpperCase(); });
+    myEmail = r[1].email || ''; myRole = r[1].role || 'admin';
+    drawTabs(); drawCurrent();
   });
 })();

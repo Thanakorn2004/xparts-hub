@@ -3,9 +3,9 @@ window.XPartsDB = (function () {
   var useApi = location.protocol === 'http:' || location.protocol === 'https:';
   var PLACEHOLDER = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">' +
-    '<rect width="600" height="600" fill="#e4e4e7"/><circle cx="300" cy="300" r="190" fill="#18181b"/>' +
-    '<circle cx="300" cy="300" r="120" fill="#caff04"/>' +
-    '<text x="300" y="325" text-anchor="middle" font-family="Arial Black" font-size="70" fill="#09090b">X</text></svg>');
+    '<rect width="600" height="600" fill="#f1f4f8"/><circle cx="300" cy="300" r="170" fill="#0f172a"/>' +
+    '<circle cx="300" cy="300" r="105" fill="#caff04"/>' +
+    '<text x="300" y="328" text-anchor="middle" font-family="Arial Black, Arial" font-weight="900" font-size="90" fill="#0f172a">X</text></svg>');
 
   function fire() { window.dispatchEvent(new Event('xparts:changed')); }
   function sortDesc(rows) { return rows.slice().sort(function (a, b) { return Number(b.id) - Number(a.id); }); }
@@ -62,57 +62,89 @@ window.XPartsDB = (function () {
     };
   }
 
+
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  // Standard card used by catalog pages: full (uncropped) image + every field that was filled in.
+  /* ---- Thai-first labels (English in brackets) ---- */
+  var TYPE_TH = { ATTACK: 'โจมตี (Attack)', DEFENSE: 'ป้องกัน (Defense)', STAMINA: 'ทนทาน (Stamina)', BALANCE: 'สมดุล (Balance)' };
+  function typeLabel(t) { var k = String(t || '').toUpperCase(); return TYPE_TH[k] || String(t || ''); }
+  function typeBadge(t) {
+    if (!t) return '';
+    var k = String(t).toUpperCase();
+    var cls = TYPE_TH[k] ? ' badge--' + k.toLowerCase() : '';
+    return '<span class="badge' + cls + '">' + esc(typeLabel(t)) + '</span>';
+  }
+  var SPIN_TH = { Right: 'ขวา (Right)', Left: 'ซ้าย (Left)' };
+  var PARTS_TH = {
+    'Blade': 'ใบมีด (Blade)', 'Ratchet-Integrated Blade': 'ใบมีดรวมแกนกลาง (Ratchet-Integrated Blade)', 'Lock Chip': 'ล็อกชิป (Lock Chip)',
+    'Main Blade': 'เมนเบลด (Main Blade)', 'Over Blade': 'โอเวอร์เบลด (Over Blade)', 'Metal Blade': 'เมทัลเบลด (Metal Blade)', 'Assist Blade': 'แอสซิสต์เบลด (Assist Blade)',
+    'Bit': 'ปลายแกน (Bit)', 'Ratchet-Integrated Bit': 'ปลายแกนรวมแกนกลาง (Ratchet-Integrated Bit)'
+  };
+  function partsLabel(p) { return PARTS_TH[p] || p; }
+
+  var ICON_EMPTY = '<svg class="empty__icon" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#0f172a"/><circle cx="32" cy="32" r="17" fill="#caff04"/><text x="32" y="40" text-anchor="middle" font-family="Arial" font-weight="900" font-size="22" fill="#0f172a">X</text></svg>';
+
+  // Standard catalog card: image on top (never cropped), then the important
+  // facts first, the rest in a compact labelled list.
   function card(x, badge) {
-    var b = badge || x.type;
     var rows = [];
     function add(label, val) { if (val !== undefined && val !== null && String(val).trim() !== '') rows.push([label, val]); }
-    add('WEIGHT', x.weight ? x.weight + ' g' : '');
-    add('PRODUCT CODE', x.productCode);
-    add('COLOR', x.color);
-    add('PARTS', x.partsCategory);
-    if (x.partsCategory !== 'Lock Chip') add('SPIN', x.spin);
-    add('POINTS', x.points);
+    add('น้ำหนัก (Weight)', x.weight ? x.weight + ' g' : '');
+    add('รหัสสินค้า (Product Code)', x.productCode);
+    add('สี (Color)', x.color);
+    add('หมวดชิ้นส่วน (Parts)', x.partsCategory ? partsLabel(x.partsCategory) : '');
+    if (x.partsCategory !== 'Lock Chip') add('ทิศทางหมุน (Spin)', x.spin ? (SPIN_TH[x.spin] || x.spin) : '');
+    add('คะแนน (Points)', x.points);
     var details = rows.map(function (r) {
-      return '<div class="min-w-0"><dt class="text-[10px] font-bold tracking-wider text-zinc-400">' + esc(r[0]) + '</dt>' +
-        '<dd class="text-sm font-bold text-black break-words">' + esc(r[1]) + '</dd></div>';
+      return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
     }).join('');
-    var metal = x.metalCoat ? '<span class="inline-block bg-x-green text-black border-2 border-black px-2 py-0.5 text-xs font-bold">METAL COAT</span>' : '';
+    var b = badge || x.type;
     var hasImg = !!x.image;
-    return '<article class="card-x bg-white border-[3px] border-black box-cut overflow-hidden flex flex-col">' +
-      '<div class="bg-zinc-100 border-b-2 border-zinc-200 flex items-center justify-center">' +
-      '<img src="' + esc(x.image || PLACEHOLDER) + '" onerror="this.src=window.XPartsDB.placeholder" ' + (hasImg ? 'data-zoom="1" title="คลิกเพื่อดูรูปเต็ม" ' : '') +
-      'class="w-full aspect-square object-contain p-2 ' + (hasImg ? 'cursor-zoom-in' : '') + '" alt="' + esc(x.name || 'ไม่ระบุชื่อ') + '"></div>' +
-      '<div class="p-4 flex-1 flex flex-col"><div class="flex justify-between gap-3 items-start">' +
-      '<h4 class="font-x text-2xl text-black break-words min-w-0">' + esc(x.name || 'ไม่ระบุชื่อ') + '</h4>' +
-      (b ? '<span class="bg-black text-x-green px-2 py-1 text-xs font-bold whitespace-nowrap">' + esc(b) + '</span>' : '') +
-      '</div><p class="text-sm text-zinc-600 mt-2 break-words whitespace-pre-line">' + esc(x.description || 'ไม่มีรายละเอียด') + '</p>' +
-      (details || metal ? '<div class="mt-auto pt-3"><div class="mt-4 pt-3 border-t-2 border-zinc-200">' +
-        (details ? '<dl class="grid grid-cols-2 gap-x-4 gap-y-2">' + details + '</dl>' : '') +
-        (metal ? '<div class="mt-3">' + metal + '</div>' : '') + '</div></div>' : '') +
+    var tags = (b ? typeBadge(b) : '') + (x.metalCoat ? '<span class="badge badge--metal">เมทัลโค้ท (Metal Coat)</span>' : '');
+    return '<article class="card">' +
+      '<div class="card__media"><img src="' + esc(x.image || PLACEHOLDER) + '" onerror="this.src=window.XPartsDB.placeholder" loading="lazy" ' +
+      (hasImg ? 'data-zoom="1" tabindex="0" role="button" aria-label="ดูรูปเต็มของ ' + esc(x.name || 'รายการนี้') + '" ' : '') +
+      'alt="' + esc(x.name || 'ไม่ระบุชื่อ') + '">' + (hasImg ? '<span class="zoom-hint">แตะเพื่อดูรูปเต็ม</span>' : '') + '</div>' +
+      '<div class="card__body">' + (tags ? '<div class="card__tags">' + tags + '</div>' : '') +
+      '<h3 class="card__title">' + esc(x.name || 'ไม่ระบุชื่อ') + '</h3>' +
+      (x.description ? '<p class="card__desc">' + esc(x.description) + '</p>' : '') +
+      (details ? '<dl class="facts">' + details + '</dl>' : '') +
       '</div></article>';
   }
-  function empty(msg) {
-    return '<div class="col-span-full bg-white border-[3px] border-black box-cut p-8 text-center">' +
-      '<p class="font-x text-3xl">NO DATA</p><p class="text-zinc-500 mt-2">' + esc(msg || 'ยังไม่มีข้อมูลในระบบ') + '</p></div>';
+  function empty(msg, title) {
+    return '<div class="empty">' + ICON_EMPTY + '<h3>' + esc(title || 'ยังไม่มีข้อมูล') + '</h3><p>' + esc(msg || 'ยังไม่มีข้อมูลในระบบ') + '</p></div>';
+  }
+  function skeletons(n) {
+    var s = ''; for (var i = 0; i < (n || 6); i++) s += '<div class="skeleton" aria-hidden="true"></div>';
+    return s;
   }
 
-  // Click a card image to see it full size (click / Esc to close).
-  document.addEventListener('click', function (e) {
-    var img = e.target.closest && e.target.closest('img[data-zoom]');
-    if (!img || img.getAttribute('src') === PLACEHOLDER) return;
+  // Click (or Enter on) a picture to see it full size (click / Esc to close).
+  function openZoom(src) {
     var ov = document.createElement('div');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';
-    ov.innerHTML = '<img src="' + esc(img.getAttribute('src')) + '" style="max-width:100%;max-height:100%;object-fit:contain" alt="">' +
-      '<span style="position:absolute;top:10px;right:20px;color:#fff;font:700 34px Arial">&times;</span>';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'รูปภาพขยาย');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.92);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';
+    ov.innerHTML = '<img src="' + esc(src) + '" style="max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:12px" alt="">' +
+      '<button type="button" aria-label="ปิด" style="position:absolute;top:12px;right:16px;width:48px;height:48px;border-radius:50%;border:0;background:#fff;color:#0f172a;font:700 26px Arial;cursor:pointer">&times;</button>';
     function onKey(ev) { if (ev.key === 'Escape') close(); }
     function close() { ov.remove(); document.removeEventListener('keydown', onKey); }
     ov.addEventListener('click', close);
     document.addEventListener('keydown', onKey);
     document.body.appendChild(ov);
+    ov.querySelector('button').focus();
+  }
+  document.addEventListener('click', function (e) {
+    var img = e.target.closest && e.target.closest('img[data-zoom]');
+    if (!img || img.getAttribute('src') === PLACEHOLDER) return;
+    openZoom(img.getAttribute('src'));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var img = e.target.closest && e.target.closest('img[data-zoom]');
+    if (!img || img.getAttribute('src') === PLACEHOLDER) return;
+    e.preventDefault(); openZoom(img.getAttribute('src'));
   });
 
-  return { col: col, placeholder: PLACEHOLDER, esc: esc, card: card, empty: empty };
+  return { col: col, placeholder: PLACEHOLDER, esc: esc, card: card, empty: empty, skeletons: skeletons,
+           typeLabel: typeLabel, typeBadge: typeBadge, partsLabel: partsLabel, spinLabel: function (s) { return SPIN_TH[s] || s; } };
 })();

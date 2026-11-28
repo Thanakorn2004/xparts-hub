@@ -4,117 +4,112 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="google-site-verification" content="lPn_9LHUKFtmags7tqCOBYwR_XUsR02MWNDgPnP6eXk" />
-  <title>หน้าแรก | XParts Hub</title>
+  <title>XParts Hub | ฐานข้อมูล Beyblade X ภาษาไทย</title>
   <meta name="description" content="XParts Hub ฐานข้อมูล Beyblade X ครบทุกรุ่น ค้นหาข้อมูลเบย์เบลด Blade, Ratchet, Bit พร้อมสเปกและรูปภาพละเอียด อัปเดตล่าสุด">
   <link rel="canonical" href="https://xparts-hub.onrender.com/">
-  <meta property="og:title" content="หน้าแรก | XParts Hub">
+  <meta property="og:title" content="XParts Hub | ฐานข้อมูล Beyblade X ภาษาไทย">
   <meta property="og:description" content="XParts Hub ฐานข้อมูล Beyblade X ครบทุกรุ่น ค้นหาข้อมูลเบย์เบลด Blade, Ratchet, Bit พร้อมสเปกและรูปภาพละเอียด อัปเดตล่าสุด">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://xparts-hub.onrender.com/">
   <meta name="twitter:card" content="summary">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { theme: { extend: { colors: { 'x-green': '#caff04', 'x-red': '#ff003c', 'x-dark': '#09090b' } } } };
-  </script>
+  <meta name="theme-color" content="#0f172a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  
 </head>
-<body class="bg-halftone min-h-screen pb-20">
-  <header class="bg-zinc-950 border-b-4 border-x-green sticky top-0 z-50">
-    <div class="container mx-auto px-4 py-3 flex flex-col xl:flex-row items-center justify-between gap-4">
-      <a href="index.html" class="flex items-center gap-3">
-        <div class="font-x text-4xl italic font-bold flex">
-          <span class="text-white text-shadow-none">XPARTS</span><span class="c-x-green ml-1 transform scale-110 text-shadow-none">HUB</span>
-        </div>
-        <span class="hidden md:block text-[10px] text-zinc-500 tracking-[3px] font-bold">BEYBLADE X DATABASE</span>
-      </a>
-      <nav class="flex flex-wrap justify-center gap-2 items-center">
-        <a href="index.html" class="slanted bg-x-green text-black font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-black">HOME</a>
-        <a href="about.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">ABOUT X</a>
-        <a href="beyblades.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">BEYBLADE</a>
-        <a href="blade.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">BLADE</a>
-        <a href="ratchet.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">RATCHET</a>
-        <a href="bit.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">BIT</a>
-        <a href="rules.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">RULES</a>
-        <a href="search.html" class="slanted bg-zinc-800 text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">SEARCH</a>
-        <a href="login.html" id="nav-login" class="slanted bg-x-red text-white font-x text-lg md:text-xl px-4 pt-2 pb-1 border-2 border-black hover:bg-white hover:text-black transition-colors">LOGIN</a>
+<body>
+  <a class="skip-link" href="#main">ข้ามไปยังเนื้อหา</a>
+  <header class="site-header" id="site-header">
+    <div class="container site-header__row">
+      <a class="brand" href="index.html" aria-label="XParts Hub หน้าแรก"><span class="brand__mark" aria-hidden="true">X</span><span class="brand__name">XParts Hub<small>ฐานข้อมูล Beyblade X</small></span></a>
+      <button class="burger" type="button" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="main-nav"><span></span></button>
+      <nav class="nav" id="main-nav" aria-label="เมนูหลัก">
+        <a href="index.html" aria-current="page">หน้าแรก<small>Home</small></a>
+        <a href="about.html">รู้จัก Beyblade X<small>About</small></a>
+        <a href="beyblades.html">เบย์เบลด<small>Beyblade</small></a>
+        <a href="blade.html">ชิ้นส่วน<small>Parts</small></a>
+        <a href="rules.html">กติกา<small>Rules</small></a>
       </nav>
+      <div class="header-tools"><form class="header-search" action="search.html" method="get" role="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" name="q" placeholder="ค้นหาเบย์ ชิ้นส่วน…" aria-label="ค้นหาเบย์เบลดและชิ้นส่วน" autocomplete="off"></form><a class="admin-link" href="login.html" data-admin-link>สำหรับผู้ดูแล</a></div>
+      <div class="mobile-tools"><form class="header-search" action="search.html" method="get" role="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" name="q" placeholder="ค้นหาเบย์ ชิ้นส่วน…" aria-label="ค้นหาเบย์เบลดและชิ้นส่วน" autocomplete="off"></form><a class="admin-link" href="login.html" data-admin-link>สำหรับผู้ดูแล</a></div>
     </div>
   </header>
 
-  <main class="container mx-auto px-4 mt-8 max-w-6xl relative space-y-10">
+  <main id="main" class="container">
 
-    <div class="box-cut bg-zinc-950 text-white p-8 md:p-12 shadow-xl border-l-8 border-x-green text-center md:text-left">
-      <h1 class="font-x text-6xl md:text-8xl italic mb-2 tracking-tight text-shadow-none">XTREME <span class="c-x-green">DASH!</span></h1>
-      <p class="font-bold text-zinc-400 text-sm md:text-base max-w-xl mx-auto md:mx-0">คลังข้อมูลเบย์เบลด X ที่สมบูรณ์ที่สุด — คลิกที่สายการเล่นเพื่อดูรายชื่อเบย์เบลดที่คุณต้องการ!</p>
-      <div class="flex flex-wrap gap-3 mt-6 justify-center md:justify-start">
-        <a href="about.html" class="slanted bg-x-green text-black font-x text-xl px-6 pt-2 pb-1 border-2 border-black hover:bg-white transition-colors">รู้จัก BEYBLADE X →</a>
-        <a href="search.html" class="slanted bg-zinc-800 text-white font-x text-xl px-6 pt-2 pb-1 border-2 border-transparent hover:bg-zinc-700 transition-colors">ค้นหาข้อมูล</a>
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">ฐานข้อมูล Beyblade X ภาษาไทย</p>
+      <h1 id="hero-title">ค้นหาเบย์เบลดและชิ้นส่วน Beyblade X ได้ในที่เดียว</h1>
+      <p class="lead">ดูสเปก น้ำหนัก รหัสสินค้า และรูปภาพของเบย์เบลด ใบมีด (Blade) แกนกลาง (Ratchet) และปลายแกน (Bit) พร้อมคำอธิบายสำหรับมือใหม่</p>
+      <form class="hero-search" action="search.html" method="get" role="search">
+        <div class="searchbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="input" type="search" name="q" placeholder="พิมพ์ชื่อหรือรหัส เช่น Dran Sword" aria-label="ค้นหาเบย์เบลดและชิ้นส่วน" autocomplete="off"></div>
+        <button class="btn btn--accent" type="submit">ค้นหา</button>
+      </form>
+      <p class="hero-try">ลองค้นหา: <a href="search.html?q=Dran">Dran</a><a href="search.html?q=3-60">3-60</a><a href="search.html?q=Flat">Flat</a></p>
+      <div class="hero-actions">
+        <a class="btn btn--accent" href="about.html">มือใหม่เริ่มตรงนี้ →</a>
+        <a class="btn btn--ghost" href="beyblades.html">ดูเบย์เบลดทั้งหมด</a>
       </div>
-    </div>
+    </section>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      <a href="beyblades.html?type=ATTACK" class="bg-white border-[3px] border-black box-cut p-4 cursor-pointer hover:-translate-y-2 hover:shadow-[6px_6px_0_0_#ff003c] transition-all group block">
-        <div class="bg-black text-white font-x text-4xl text-center pt-2 pb-1 slanted mb-4 mx-2 group-hover:scale-105 transition-transform"><span class="text-[#ffb703] text-shadow-none">ATTACK</span></div>
-        <h4 class="font-bold text-center text-black text-lg">สายโจมตี</h4><p class="text-xs text-gray-500 text-center mt-1 font-medium px-2">ชนดุดัน เป้าหมายคือทำลายล้างชิ้นส่วน</p>
-      </a>
-      <a href="beyblades.html?type=DEFENSE" class="bg-white border-[3px] border-black box-cut p-4 cursor-pointer hover:-translate-y-2 hover:shadow-[6px_6px_0_0_#3b82f6] transition-all group block">
-        <div class="bg-black text-white font-x text-4xl text-center pt-2 pb-1 slanted mb-4 mx-2 group-hover:scale-105 transition-transform"><span class="text-[#3b82f6] text-shadow-none">DEFENSE</span></div>
-        <h4 class="font-bold text-center text-black text-lg">สายป้องกัน</h4><p class="text-xs text-gray-500 text-center mt-1 font-medium px-2">ปักหลักกลางสนาม สะท้อนทุกการโจมตี</p>
-      </a>
-      <a href="beyblades.html?type=STAMINA" class="bg-white border-[3px] border-black box-cut p-4 cursor-pointer hover:-translate-y-2 hover:shadow-[6px_6px_0_0_#22c55e] transition-all group block">
-        <div class="bg-black text-white font-x text-4xl text-center pt-2 pb-1 slanted mb-4 mx-2 group-hover:scale-105 transition-transform"><span class="text-[#22c55e] text-shadow-none">STAMINA</span></div>
-        <h4 class="font-bold text-center text-black text-lg">สายทนทาน</h4><p class="text-xs text-gray-500 text-center mt-1 font-medium px-2">หมุนต่อเนื่องยาวนานเพื่อเอาชนะด้วยเวลา</p>
-      </a>
-      <a href="beyblades.html?type=BALANCE" class="bg-white border-[3px] border-black box-cut p-4 cursor-pointer hover:-translate-y-2 hover:shadow-[6px_6px_0_0_#a855f7] transition-all group block">
-        <div class="bg-black text-white font-x text-4xl text-center pt-2 pb-1 slanted mb-4 mx-2 group-hover:scale-105 transition-transform"><span class="text-[#a855f7] text-shadow-none">BALANCE</span></div>
-        <h4 class="font-bold text-center text-black text-lg">สายสมดุล</h4><p class="text-xs text-gray-500 text-center mt-1 font-medium px-2">ปรับแผนเปลี่ยนวิถีวิ่งได้ทุกสถานการณ์</p>
-      </a>
-    </div>
-
-    <div>
-      <div class="flex flex-col md:flex-row justify-between md:items-end gap-3 border-b-[3px] border-black pb-2 mb-6">
-        <h2 class="font-x text-4xl md:text-5xl italic text-shadow-none">LATEST <span class="c-x-red">BEYBLADES</span></h2>
-        <a href="beyblades.html" class="slanted bg-black text-white font-x text-lg px-5 pt-2 pb-1 hover:bg-x-green hover:text-black transition-colors">VIEW ALL →</a>
+    <section class="stack" aria-labelledby="parts-title" style="margin-top:56px">
+      <div class="section__head"><div><h2 id="parts-title">Beyblade X ประกอบจาก 3 ส่วน</h2><p>เลือกดูแต่ละชิ้นส่วนได้ แล้วนำมาประกอบเป็นเบย์เบลดของคุณเอง</p></div></div>
+      <div class="parts-flow">
+        <a class="part-card" href="blade.html"><span class="part-card__n" aria-hidden="true">1</span><h3>ใบมีด <small>(Blade)</small></h3>
+          <p>ส่วนบนสุดที่ใช้ปะทะคู่ต่อสู้ น้ำหนักและรูปทรงกำหนดสไตล์การเล่น</p><span class="more">ดูใบมีดทั้งหมด →</span></a>
+        <a class="part-card" href="ratchet.html"><span class="part-card__n" aria-hidden="true">2</span><h3>แกนกลาง <small>(Ratchet)</small></h3>
+          <p>ส่วนตรงกลางที่กำหนดความสูงและจำนวนแฉก เช่น 3-60 คือ 3 แฉก สูง 6.0 มม.</p><span class="more">ดูแกนกลางทั้งหมด →</span></a>
+        <a class="part-card" href="bit.html"><span class="part-card__n" aria-hidden="true">3</span><h3>ปลายแกน <small>(Bit)</small></h3>
+          <p>ส่วนล่างสุดที่สัมผัสพื้นสนาม กำหนดการเคลื่อนที่ เช่น Flat, Ball, Needle</p><span class="more">ดูปลายแกนทั้งหมด →</span></a>
       </div>
-      <div id="latest-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
-    </div>
+    </section>
 
-    <div class="grid md:grid-cols-3 gap-6">
-      <a href="blade.html" class="bg-zinc-950 text-white box-cut p-6 border-l-8 border-x-green hover:-translate-y-1 transition-transform block">
-        <h3 class="font-x text-3xl text-shadow-none">BLADE</h3><p class="text-zinc-400 text-sm mt-1 font-bold">ใบมีดหลัก หัวใจของการต่อสู้</p>
-      </a>
-      <a href="ratchet.html" class="bg-zinc-950 text-white box-cut p-6 border-l-8 border-x-green hover:-translate-y-1 transition-transform block">
-        <h3 class="font-x text-3xl text-shadow-none">RATCHET</h3><p class="text-zinc-400 text-sm mt-1 font-bold">แกนกลาง กำหนดความสูงและแฉก</p>
-      </a>
-      <a href="bit.html" class="bg-zinc-950 text-white box-cut p-6 border-l-8 border-x-green hover:-translate-y-1 transition-transform block">
-        <h3 class="font-x text-3xl text-shadow-none">BIT</h3><p class="text-zinc-400 text-sm mt-1 font-bold">แกนหมุนล่างสุด กำหนดวิถีการวิ่ง</p>
-      </a>
-    </div>
+    <section style="margin-top:56px" aria-labelledby="style-title">
+      <div class="section__head"><div><h2 id="style-title">เลือกดูตามสไตล์การเล่น</h2><p>เบย์เบลดแบ่งเป็น 4 สไตล์ กดเพื่อดูเฉพาะสไตล์ที่สนใจ</p></div></div>
+      <div class="style-grid">
+        <a class="style-card style-card--attack" href="beyblades.html?type=ATTACK"><h3>โจมตี <small>(Attack)</small></h3><p>ชนดุดัน เป้าหมายคือทำลายล้างชิ้นส่วน</p></a>
+        <a class="style-card style-card--defense" href="beyblades.html?type=DEFENSE"><h3>ป้องกัน <small>(Defense)</small></h3><p>ปักหลักกลางสนาม สะท้อนทุกการโจมตี</p></a>
+        <a class="style-card style-card--stamina" href="beyblades.html?type=STAMINA"><h3>ทนทาน <small>(Stamina)</small></h3><p>หมุนต่อเนื่องยาวนานเพื่อเอาชนะด้วยเวลา</p></a>
+        <a class="style-card style-card--balance" href="beyblades.html?type=BALANCE"><h3>สมดุล <small>(Balance)</small></h3><p>ปรับแผนเปลี่ยนวิถีวิ่งได้ทุกสถานการณ์</p></a>
+      </div>
+    </section>
+
+    <section style="margin-top:56px" aria-labelledby="latest-title">
+      <div class="section__head"><div><h2 id="latest-title">เบย์เบลดล่าสุด</h2><p>รายการที่เพิ่มเข้าฐานข้อมูลล่าสุด</p></div><a class="btn btn--ghost btn--sm" href="beyblades.html">ดูทั้งหมด →</a></div>
+      <div id="latest-grid" class="grid-cards"></div>
+    </section>
   </main>
 
-  <footer class="bg-black text-zinc-400 py-8 mt-16 border-t-8 border-x-red text-center">
-    <div class="font-x text-3xl text-white mb-2 italic text-shadow-none">XPARTS <span class="c-x-green">HUB</span></div>
-    <p class="text-[10px] font-bold">BEYBLADE X DATABASE &middot; EDUCATION PROJECT</p>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__row">
+        <a class="brand" href="index.html"><span class="brand__mark" aria-hidden="true">X</span><span class="brand__name">XParts Hub<small>ฐานข้อมูล Beyblade X</small></span></a>
+        <nav aria-label="ลิงก์ท้ายเว็บ">
+          <a href="beyblades.html">เบย์เบลด (Beyblade)</a><a href="blade.html">ใบมีด (Blade)</a><a href="ratchet.html">แกนกลาง (Ratchet)</a>
+          <a href="bit.html">ปลายแกน (Bit)</a><a href="rules.html">กติกา (Rules)</a><a href="search.html">ค้นหา (Search)</a>
+        </nav>
+      </div>
+      <p>โครงงานเพื่อการศึกษา · ข้อมูลอ้างอิงจากสื่อทางการของ Takara Tomy, Hasbro และ WBO</p>
+    </div>
   </footer>
 
   <script src="store.js"></script>
   <script src="auth.js"></script>
+  <script src="ui.js"></script>
   <script>
-    // Swap LOGIN -> ADMIN when already logged in.
-    XPartsAuth.me().then(function () {
-      var b = document.getElementById('nav-login');
-      if (b) { b.textContent = 'ADMIN'; b.href = 'admin.html'; }
-    }).catch(function () {});
-  </script>
-  <script src="catalog.js"></script>
-  <script>
-    window.XPartsDB.col('beys').all().then(function (rows) {
+    (function () {
       var g = document.getElementById('latest-grid');
-      g.innerHTML = rows.length
-        ? rows.slice(0, 4).map(function (x) { return window.XPartsDB.card(x, x.type); }).join('')
-        : window.XPartsDB.empty('ยังไม่มีข้อมูลเบย์เบลด — เพิ่มได้จากหน้า Admin');
-    });
+      g.innerHTML = window.XPartsDB.skeletons(4);
+      function load() {
+        window.XPartsDB.col('beys').all().then(function (rows) {
+          g.innerHTML = rows.length ? rows.slice(0, 4).map(function (x) { return window.XPartsDB.card(x, x.type); }).join('')
+            : window.XPartsDB.empty('ผู้ดูแลเพิ่มเบย์เบลดได้จากหน้าระบบจัดการ', 'ยังไม่มีเบย์เบลดในระบบ');
+        }).catch(function () { g.innerHTML = window.XPartsDB.empty('ลองรีเฟรชหน้านี้อีกครั้ง', 'โหลดข้อมูลไม่สำเร็จ'); });
+      }
+      load();
+      window.addEventListener('xparts:changed', load);
+    })();
   </script>
 </body>
 </html>
