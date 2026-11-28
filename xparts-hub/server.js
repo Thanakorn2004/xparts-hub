@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 3000;
 // Bump this string whenever server.js changes - lets you confirm from the
 // browser (GET /api/version) that the file actually running on Render is
 // the one you just uploaded, instead of guessing after a restart.
-const APP_VERSION = '2026-11-26.8-ui-redesign';
+const APP_VERSION = '2026-11-28.9-admin-backup';
 
 // ---------- MongoDB Atlas connection ----------
 // Set MONGODB_URI in your environment (locally in a .env file loaded some
@@ -366,12 +366,18 @@ async function deleteGridfsImage(url) {
 }
 
 /* ---------- version, backup & restore (must come before /api/:col) ---------- */
-app.get('/api/version', (req, res) => res.json({ version: APP_VERSION, storage: 'mongodb' }));
+app.get('/api/version', ah(async (req, res) => {
+  const adminCount = await db.collection('users').countDocuments();
+  res.json({ version: APP_VERSION, storage: 'mongodb', db: MONGODB_DB, adminCount });
+}));
 // Download every collection as one JSON file (admin only). Images are NOT included -
 // only their URLs - and admin accounts/passwords are never exported.
 app.get('/api/backup', requireAuth, ah(async (req, res) => {
   const out = { app: 'xparts-hub', exportedAt: new Date().toISOString(), collections: {} };
   for (const c of Object.keys(COLLECTIONS)) out.collections[c] = await readCol(c);
+  // Primary admins also get the admin accounts (password hashes only - same
+  // form stored in the database), so they can be restored after a reset.
+  if ((await currentRole(req.user.email)) === 'super') out.admins = await readUsers();
   res.setHeader('Content-Disposition', 'attachment; filename="xparts-backup-' + new Date().toISOString().slice(0, 10) + '.json"');
   res.json(out);
 }));
@@ -383,6 +389,19 @@ app.post('/api/restore', requireAuth, requireSuperAdmin, ah(async (req, res) => 
   for (const c of Object.keys(cols)) {
     if (COLLECTIONS[c] && Array.isArray(cols[c])) { await replaceCol(c, cols[c]); restored.push(c); }
   }
+  // Admin accounts: merge by email (add missing / update existing), never delete anyone.
+  const adminsIn = req.body && Array.isArray(req.body.admins) ? req.body.admins : [];
+  let adminsRestored = 0;
+  for (const a of adminsIn) {
+    if (!a || typeof a.email !== 'string' || typeof a.password !== 'string') continue;
+    const email = a.email.toLowerCase().trim();
+    if (!email) continue;
+    const doc = { email, password: a.password, role: a.role === 'super' ? 'super' : 'admin' };
+    if (typeof a.passwordEnc === 'string') doc.passwordEnc = a.passwordEnc;
+    await db.collection('users').updateOne({ email }, { $set: doc }, { upsert: true });
+    adminsRestored++;
+  }
+  if (adminsRestored) restored.push('admins (' + adminsRestored + ')');
   if (!restored.length) return res.status(400).json({ error: 'ไม่พบข้อมูลที่กู้คืนได้ในไฟล์นี้' });
   res.json({ ok: true, restored });
 }));

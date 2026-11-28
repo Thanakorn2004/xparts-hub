@@ -489,8 +489,8 @@
     var s = current; ++seq;
     if (!window.XPartsAuth.serverMode) { root.innerHTML = head(s) + '<div class="adm-card"><h2>ต้องเปิดผ่านเซิร์ฟเวอร์</h2><p>ฟีเจอร์สำรองข้อมูลใช้ได้เมื่อเปิดเว็บผ่านเซิร์ฟเวอร์เท่านั้น</p></div>'; return; }
     root.innerHTML = head(s) +
-      '<div class="adm-card"><h2>1. ดาวน์โหลดข้อมูลสำรอง</h2><p>ได้ไฟล์ .json ที่รวมข้อมูลทุกหมวด (รูปภาพที่อัปโหลดไม่รวมในไฟล์) ควรทำก่อนลบหรือแก้ข้อมูลจำนวนมาก</p><a class="btn btn--primary" href="/api/backup" download>ดาวน์โหลดไฟล์สำรอง</a></div>' +
-      (myRole === 'super' ? '<div class="adm-card"><h2>2. กู้คืนจากไฟล์สำรอง</h2><div class="adm-tip warn">ข้อมูลหมวดที่อยู่ในไฟล์จะ<b>ถูกแทนที่ทั้งหมด</b> กรุณาตรวจสอบไฟล์ก่อน</div>' +
+      '<div class="adm-card"><h2>1. ดาวน์โหลดข้อมูลสำรอง</h2><p>ได้ไฟล์ .json ที่รวมข้อมูลทุกหมวด (รูปภาพที่อัปโหลดไม่รวมในไฟล์) และบัญชีผู้ดูแลทั้งหมด (เฉพาะแอดมินหลัก — เก็บไฟล์นี้เป็นความลับ) ควรทำก่อนลบหรือแก้ข้อมูลจำนวนมาก</p><a class="btn btn--primary" href="/api/backup" download>ดาวน์โหลดไฟล์สำรอง</a></div>' +
+      (myRole === 'super' ? '<div class="adm-card"><h2>2. กู้คืนจากไฟล์สำรอง</h2><div class="adm-tip warn">ข้อมูลหมวดที่อยู่ในไฟล์จะ<b>ถูกแทนที่ทั้งหมด</b> ส่วนบัญชีผู้ดูแลจะถูกเพิ่ม/อัปเดตตามอีเมล (ไม่ลบใคร)</div>' +
         '<label class="btn btn--ghost" style="cursor:pointer">เลือกไฟล์สำรอง…<input id="restore-file" type="file" accept=".json,application/json" hidden></label></div>' :
         '<div class="adm-tip warn">การกู้คืนข้อมูลทำได้เฉพาะแอดมินหลัก</div>');
     var rf = document.getElementById('restore-file');

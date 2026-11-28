@@ -40,7 +40,7 @@
     XPartsAuth.guard().then(function (u) { document.getElementById('current-user').textContent = u.email || 'admin'; });
     var isHttp = location.protocol === 'http:' || location.protocol === 'https:';
     document.getElementById('storage-mode').textContent = isHttp ? 'MongoDB Atlas' : 'ในเบราว์เซอร์นี้เท่านั้น';
-    if (isHttp) fetch('/api/version').then(function (r) { return r.json(); }).then(function (v) { document.getElementById('server-version').textContent = v.version; })
+    if (isHttp) fetch('/api/version').then(function (r) { return r.json(); }).then(function (v) { document.getElementById('server-version').textContent = v.version + (v.adminCount != null ? ' · แอดมิน ' + v.adminCount + ' บัญชี · DB: ' + v.db : ''); })
       .catch(function () { document.getElementById('server-version').textContent = 'ไม่ทราบ'; });
     document.getElementById('logout-btn').addEventListener('click', function () { XPartsAuth.logout().then(function () { location.href = 'login.html'; }); });
     document.getElementById('menu-btn').addEventListener('click', function () {
