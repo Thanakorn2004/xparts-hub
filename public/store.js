@@ -14,6 +14,15 @@ window.XPartsDB = (function () {
     var out = []; (Array.isArray(v) ? v : []).forEach(function (x) { var t = String(x == null ? '' : x).trim(); if (t && out.indexOf(t) < 0) out.push(t); });
     return out;
   }
+  function gl(v) {
+    var out = [], seen = {};
+    (Array.isArray(v) ? v : []).forEach(function (g) {
+      var u = String(g && g.url != null ? g.url : '').trim();
+      if (!u || seen[u]) return; seen[u] = 1;
+      out.push({ url: u, color: String(g.color || '').trim(), code: String(g.code || '').trim() });
+    });
+    return out;
+  }
   function normalize(d) {
     var out = {
       name: String(d.name || '').trim(),
@@ -34,6 +43,8 @@ window.XPartsDB = (function () {
     if (d.metalCoat !== undefined) out.metalCoat = !!d.metalCoat;
     if (d.partsCategory !== undefined) out.partsCategory = String(d.partsCategory || '').trim();
     if (d.spin !== undefined) out.spin = String(d.spin || '').trim();
+    if (d.metalColors !== undefined) { out.metalColors = list(d.metalColors); out.metalCoat = out.metalColors.length > 0; }
+    if (d.gallery !== undefined) { out.gallery = gl(d.gallery); out.images = out.gallery.map(function (g) { return g.url; }); out.image = out.images[0] || ''; }
     return out;
   }
 
@@ -43,6 +54,8 @@ window.XPartsDB = (function () {
     var full = normalize(d), out = {};
     Object.keys(d).forEach(function (k) { if (k in full && !(k === 'image' && d.image === undefined)) out[k] = full[k]; });
     if (d.images !== undefined) out.image = full.image;
+    if (d.gallery !== undefined) { out.images = full.images; out.image = full.image; }
+    if (d.metalColors !== undefined) out.metalCoat = full.metalCoat;
     if (d.productCodes !== undefined) out.productCode = full.productCode;
     if (d.colors !== undefined) out.color = full.color;
     return out;
@@ -98,26 +111,38 @@ window.XPartsDB = (function () {
   function colorsOf(x) { return list(x && x.colors && x.colors.length ? x.colors : (x && x.color ? [x.color] : [])); }
   function codesOf(x) { return list(x && x.productCodes && x.productCodes.length ? x.productCodes : (x && x.productCode ? [x.productCode] : [])); }
 
+  // Which colors carry Metal Coat (old records: a single Metal Coat tick meant every color).
+  function metalOf(x) { return Array.isArray(x && x.metalColors) ? x.metalColors : (x && x.metalCoat ? colorsOf(x) : []); }
+  // Pictures with the color + product code each one shows (old records: filled in when there is only one choice).
+  function galleryOf(x) {
+    if (x && Array.isArray(x.gallery) && x.gallery.length) return gl(x.gallery);
+    var cs = colorsOf(x), ps = codesOf(x);
+    return imgsOf(x).map(function (u) { return { url: u, color: cs.length === 1 ? cs[0] : '', code: ps.length === 1 ? ps[0] : '' }; });
+  }
+
   var ICON_EMPTY = '<svg class="empty__icon" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#0f172a"/><circle cx="32" cy="32" r="17" fill="#caff04"/><text x="32" y="40" text-anchor="middle" font-family="Arial" font-weight="900" font-size="22" fill="#0f172a">X</text></svg>';
 
   // Cards keep their record in a small registry so the popup can show everything.
   var REG = {}, regN = 0;
+  function colorText(x, c) { return c + (metalOf(x).indexOf(c) >= 0 ? ' (เมทัลโค้ท)' : ''); }
+  function capText(g) { return g ? [g.color ? 'สี ' + g.color : '', g.code ? 'รหัส ' + g.code : ''].filter(Boolean).join(' · ') : ''; }
   function card(x, badge) {
     var key = 'k' + (++regN); REG[key] = x;
     var rows = [];
     function add(label, val) { if (val !== undefined && val !== null && String(val).trim() !== '') rows.push([label, val]); }
-    var codes = codesOf(x), colors = colorsOf(x), imgs = imgsOf(x);
+    var codes = codesOf(x), colors = colorsOf(x), gal = galleryOf(x);
     add('น้ำหนัก (Weight)', x.weight ? x.weight + ' g' : '');
     add('รหัสสินค้า (Code)', codes.join(', '));
-    add('สี (Color)', colors.join(', '));
+    add('สี (Color)', colors.map(function (c) { return colorText(x, c); }).join(', '));
     add('คะแนน (Points)', x.points);
     var details = rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('');
     var b = badge || x.type;
-    var tags = (b ? typeBadge(b) : '') + (x.metalCoat ? '<span class="badge badge--metal">เมทัลโค้ท (Metal Coat)</span>' : '');
-    var dots = imgs.length > 1 ? '<span class="card__dots" aria-hidden="true">' + imgs.map(function (_, i) { return '<i' + (i === 0 ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
+    var tags = b ? typeBadge(b) : '';
+    var dots = gal.length > 1 ? '<span class="card__dots" aria-hidden="true">' + gal.map(function (_, i) { return '<i' + (i === 0 ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
+    var cap = capText(gal[0]);
     return '<article class="card card--click" data-k="' + key + '" tabindex="0" role="button" aria-label="ดูรายละเอียดของ ' + esc(x.name || 'รายการนี้') + '">' +
-      '<div class="card__media"' + (imgs.length > 1 ? ' data-imgs="' + esc(JSON.stringify(imgs)) + '"' : '') + '><img src="' + esc(imgs[0] || PLACEHOLDER) + '" onerror="this.src=window.XPartsDB.placeholder" loading="lazy" alt="' + esc(x.name || 'ไม่ระบุชื่อ') + '">' +
-      dots + (imgs.length > 1 ? '<span class="zoom-hint">' + imgs.length + ' รูป</span>' : '') + '</div>' +
+      '<div class="card__media"' + (gal.length > 1 ? ' data-imgs="' + esc(JSON.stringify(gal)) + '"' : '') + '><img src="' + esc((gal[0] && gal[0].url) || PLACEHOLDER) + '" onerror="this.src=window.XPartsDB.placeholder" loading="lazy" alt="' + esc(x.name || 'ไม่ระบุชื่อ') + '">' +
+      dots + (cap ? '<span class="card__cap">' + esc(cap) + '</span>' : '') + '</div>' +
       '<div class="card__body">' + (tags ? '<div class="card__tags">' + tags + '</div>' : '') +
       '<h3 class="card__title">' + esc(x.name || 'ไม่ระบุชื่อ') + '</h3>' +
       (x.description ? '<p class="card__desc">' + esc(x.description) + '</p>' : '') +
@@ -144,13 +169,13 @@ window.XPartsDB = (function () {
       var n = ((+box.getAttribute('data-i') || 0) + 1) % list_.length;
       box.setAttribute('data-i', n);
       var im = box.querySelector('img'); im.style.opacity = 0;
-      (function (im, src) { setTimeout(function () { im.src = src; im.style.opacity = 1; }, 220); })(im, list_[n]);
+      (function (im, g, box) { setTimeout(function () { im.src = g.url; im.style.opacity = 1; var c = box.querySelector('.card__cap'); if (c) c.textContent = capText(g); }, 220); })(im, list_[n], box);
       var dots = box.querySelectorAll('.card__dots i');
       for (var d = 0; d < dots.length; d++) dots[d].className = d === n ? 'on' : '';
     }
   }, 3200);
 
-  /* ---- detail popup ---- */
+  /* ---- detail popup: every picture says which color and product code it shows ---- */
   var beyCodes = null; // code -> bey name, loaded once for "which box is this part in"
   function loadBeyCodes() {
     if (beyCodes) return Promise.resolve(beyCodes);
@@ -162,32 +187,50 @@ window.XPartsDB = (function () {
   window.addEventListener('xparts:changed', function () { beyCodes = null; });
 
   function openDetail(x) {
-    var imgs = imgsOf(x), colors = colorsOf(x), codes = codesOf(x), idx = 0;
+    var gal = galleryOf(x), colors = colorsOf(x), codes = codesOf(x), idx = 0, names = {};
     var ov = document.createElement('div'); ov.className = 'modal';
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'รายละเอียด ' + (x.name || ''));
     function row(l, v) { return v ? '<div class="modal__row"><dt>' + esc(l) + '</dt><dd>' + v + '</dd></div>' : ''; }
-    function chips(l) { return l.map(function (t) { return '<span class="chip chip--static">' + esc(t) + '</span>'; }).join(' '); }
-    var gallery = imgs.length
-      ? '<div class="modal__stage"><img id="md-main" src="' + esc(imgs[0]) + '" alt="' + esc(x.name || '') + '">' +
-        (imgs.length > 1 ? '<button type="button" class="modal__nav prev" aria-label="รูปก่อนหน้า">‹</button><button type="button" class="modal__nav next" aria-label="รูปถัดไป">›</button><span class="modal__count" id="md-count"></span>' : '') + '</div>' +
-        (imgs.length > 1 ? '<div class="modal__thumbs">' + imgs.map(function (u, i) { return '<button type="button" data-i="' + i + '" aria-label="รูปที่ ' + (i + 1) + '"><img src="' + esc(u) + '" alt=""></button>'; }).join('') + '</div>' : '')
+    var colorChips = colors.map(function (c) {
+      var has = gal.some(function (g) { return g.color === c; });
+      return '<button type="button" class="chip chip--pick" data-color="' + esc(c) + '"' + (has ? '' : ' disabled title="ยังไม่มีรูปสีนี้"') + '>' + esc(colorText(x, c)) + '</button>';
+    }).join(' ');
+    function codeChips() {
+      return codes.map(function (c) {
+        var has = gal.some(function (g) { return g.code && g.code.toUpperCase() === c.toUpperCase(); }), n = names[c.toUpperCase()];
+        return '<button type="button" class="chip chip--pick" data-code="' + esc(c) + '"' + (has ? '' : ' disabled title="ยังไม่มีรูปของรหัสนี้"') + '>' + esc(c) + (n && n !== x.name ? ' · ' + esc(n) : '') + '</button>';
+      }).join(' ');
+    }
+    var gallery = gal.length
+      ? '<div class="modal__stage"><img id="md-main" src="' + esc(gal[0].url) + '" alt="' + esc(x.name || '') + '">' +
+        (gal.length > 1 ? '<button type="button" class="modal__nav prev" aria-label="รูปก่อนหน้า">‹</button><button type="button" class="modal__nav next" aria-label="รูปถัดไป">›</button><span class="modal__count" id="md-count"></span>' : '') + '</div>' +
+        '<p class="modal__cap" id="md-cap" aria-live="polite"></p>' +
+        (gal.length > 1 ? '<div class="modal__thumbs">' + gal.map(function (g, i) { return '<button type="button" data-i="' + i + '" aria-label="รูปที่ ' + (i + 1) + ' ' + esc(capText(g)) + '" title="' + esc(capText(g)) + '"><img src="' + esc(g.url) + '" alt=""></button>'; }).join('') + '</div>' : '')
       : '<div class="modal__stage"><img src="' + PLACEHOLDER + '" alt=""></div>';
     ov.innerHTML = '<div class="modal__panel"><button type="button" class="modal__close" aria-label="ปิด">&times;</button>' +
-      '<div class="modal__gallery">' + gallery + '</div><div class="modal__info"><div class="card__tags">' + (x.type ? typeBadge(x.type) : '') + (x.metalCoat ? '<span class="badge badge--metal">เมทัลโค้ท (Metal Coat)</span>' : '') + '</div>' +
+      '<div class="modal__gallery">' + gallery + '</div><div class="modal__info"><div class="card__tags">' + (x.type ? typeBadge(x.type) : '') + '</div>' +
       '<h2>' + esc(x.name || 'ไม่ระบุชื่อ') + '</h2>' + (x.description ? '<p class="modal__desc">' + esc(x.description) + '</p>' : '') +
       '<dl>' + row('น้ำหนัก (Weight)', x.weight ? esc(x.weight) + ' g' : '') +
       row('หมวดชิ้นส่วน (Parts)', x.partsCategory ? esc(partsLabel(x.partsCategory)) : '') +
       (x.partsCategory !== 'Lock Chip' ? row('ทิศทางหมุน (Spin)', x.spin ? esc(SPIN_TH[x.spin] || x.spin) : '') : '') +
       row('คะแนน (Points)', x.points != null && x.points !== '' ? esc(x.points) : '') +
-      row('สีที่มี (' + colors.length + ')', chips(colors)) +
-      row('รหัสสินค้า (' + codes.length + ')', '<span id="md-codes">' + chips(codes) + '</span>') +
+      row('สีที่มี (' + colors.length + ') — กดเพื่อดูรูปสีนั้น', '<span id="md-colors">' + colorChips + '</span>') +
+      row('รหัสสินค้า (' + codes.length + ') — กดเพื่อดูรูปของรหัสนั้น', '<span id="md-codes">' + codeChips() + '</span>') +
       '</dl></div></div>';
+    function mark() {
+      var g = gal[idx] || {};
+      ov.querySelectorAll('[data-color]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-color') === g.color); });
+      ov.querySelectorAll('[data-code]').forEach(function (b) { b.setAttribute('aria-pressed', !!g.code && b.getAttribute('data-code').toUpperCase() === g.code.toUpperCase()); });
+    }
     function show(i) {
-      if (!imgs.length) return;
-      idx = (i + imgs.length) % imgs.length;
-      ov.querySelector('#md-main').src = imgs[idx];
-      var c = ov.querySelector('#md-count'); if (c) c.textContent = (idx + 1) + ' / ' + imgs.length;
+      if (!gal.length) return;
+      idx = (i + gal.length) % gal.length;
+      ov.querySelector('#md-main').src = gal[idx].url;
+      var g = gal[idx], n = names[(g.code || '').toUpperCase()];
+      ov.querySelector('#md-cap').innerHTML = '<b>รูปนี้:</b> ' + (g.color ? 'สี ' + esc(colorText(x, g.color)) : 'ไม่ระบุสี') + ' · ' + (g.code ? 'รหัสสินค้า ' + esc(g.code) + (n && n !== x.name ? ' (' + esc(n) + ')' : '') : 'ไม่ระบุรหัส');
+      var c = ov.querySelector('#md-count'); if (c) c.textContent = (idx + 1) + ' / ' + gal.length;
       ov.querySelectorAll('.modal__thumbs button').forEach(function (b, k) { b.setAttribute('aria-current', k === idx ? 'true' : 'false'); });
+      mark();
     }
     function onKey(ev) {
       if (ev.key === 'Escape') close();
@@ -196,20 +239,25 @@ window.XPartsDB = (function () {
     }
     var prevFocus = document.activeElement;
     function close() { ov.remove(); document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; if (prevFocus && prevFocus.focus) try { prevFocus.focus(); } catch (e) {} }
+    function jump(pred) { for (var k = 1; k <= gal.length; k++) { var j = (idx + k) % gal.length; if (pred(gal[j])) return show(j); } if (pred(gal[idx])) show(idx); }
     ov.addEventListener('click', function (e) {
       if (e.target === ov || e.target.closest('.modal__close')) return close();
       if (e.target.closest('.prev')) return show(idx - 1);
       if (e.target.closest('.next')) return show(idx + 1);
-      var t = e.target.closest('.modal__thumbs button'); if (t) show(+t.getAttribute('data-i'));
+      var t = e.target.closest('.modal__thumbs button'); if (t) return show(+t.getAttribute('data-i'));
+      var cb = e.target.closest('[data-color]');
+      if (cb && !cb.disabled) { var cc = cb.getAttribute('data-color'); return jump(function (g) { return g.color === cc; }); }
+      var kb = e.target.closest('[data-code]');
+      if (kb && !kb.disabled) { var kc = kb.getAttribute('data-code').toUpperCase(); return jump(function (g) { return (g.code || '').toUpperCase() === kc; }); }
     });
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     document.body.appendChild(ov);
     show(0); ov.querySelector('.modal__close').focus();
-    // For parts: say which boxed Beyblade each code belongs to.
+    // say which boxed Beyblade each code belongs to
     if (codes.length) loadBeyCodes().then(function (m) {
-      var el = ov.querySelector('#md-codes'); if (!el || !document.body.contains(ov)) return;
-      el.innerHTML = codes.map(function (c) { var n = m[c.toUpperCase()]; return '<span class="chip chip--static">' + esc(c) + (n && n !== x.name ? ' · ' + esc(n) : '') + '</span>'; }).join(' ');
+      if (!document.body.contains(ov)) return;
+      names = m; ov.querySelector('#md-codes').innerHTML = codeChips(); show(idx);
     });
   }
   function activate(e) {
@@ -224,5 +272,5 @@ window.XPartsDB = (function () {
 
   return { col: col, placeholder: PLACEHOLDER, esc: esc, card: card, empty: empty, skeletons: skeletons, list: list,
            typeLabel: typeLabel, typeBadge: typeBadge, partsLabel: partsLabel, spinLabel: function (s) { return SPIN_TH[s] || s; },
-           imgsOf: imgsOf, colorsOf: colorsOf, codesOf: codesOf };
+           imgsOf: imgsOf, colorsOf: colorsOf, codesOf: codesOf, galleryOf: galleryOf, metalOf: metalOf };
 })();

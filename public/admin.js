@@ -174,15 +174,19 @@
     return '<div class="adm-field" data-f="' + name + '"><label' + (id ? ' for="' + id + '"' : '') + '>' + label + (req ? REQ : '') + '</label>' + inner +
       (help ? '<p class="help">' + help + '</p>' : '') + '<p class="adm-err" data-err="' + name + '" role="alert" hidden></p></div>';
   }
-  function tagsHtml(name, ph) {
-    return '<div class="adm-tags" data-tags="' + name + '"><input type="hidden" name="' + name + '" value="[]"><div class="adm-tags__list"></div>' +
+  function tagsHtml(name, ph, metal) {
+    return '<div class="adm-tags" data-tags="' + name + '"' + (metal ? ' data-hasmetal="1"' : '') + '><input type="hidden" name="' + name + '" value="[]">' + (metal ? '<input type="hidden" name="metalColors" value="[]">' : '') + '<div class="adm-tags__list"></div>' +
       '<div class="adm-tags__add"><input class="input" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '" maxlength="40"><button type="button" class="btn btn--ghost btn--sm" data-tag-add>+ เพิ่ม</button></div></div>';
   }
   function initTags(wrap, upper) {
     var hid = wrap.querySelector('input[type=hidden]'), list = wrap.querySelector('.adm-tags__list'), inp = wrap.querySelector('.adm-tags__add input');
+    var mhid = wrap.querySelector('input[name="metalColors"]');
     function draw() {
-      var a = jparse(hid.value);
-      list.innerHTML = a.length ? a.map(function (t, i) { return '<span class="adm-tag">' + esc(t) + '<button type="button" data-rm="' + i + '" aria-label="ลบ ' + esc(t) + '">&times;</button></span>'; }).join('') : '<span class="adm-count">ยังไม่มี — พิมพ์แล้วกด Enter หรือ "+ เพิ่ม"</span>';
+      var a = jparse(hid.value), m = mhid ? jparse(mhid.value) : [];
+      list.innerHTML = a.length ? a.map(function (t, i) {
+        return '<span class="adm-tag' + (mhid ? ' adm-tag--wide' : '') + '"><span>' + esc(t) + '</span>' +
+          (mhid ? '<label class="adm-tag__metal"><input type="checkbox" data-metal="' + i + '"' + (m.indexOf(t) >= 0 ? ' checked' : '') + '> เมทัลโค้ท</label>' : '') +
+          '<button type="button" data-rm="' + i + '" aria-label="ลบ ' + esc(t) + '">&times;</button></span>'; }).join('') : '<span class="adm-count">ยังไม่มี — พิมพ์แล้วกด Enter หรือ "+ เพิ่ม"</span>';
     }
     function add() {
       inp.value.split(',').forEach(function (v) { v = v.trim(); if (upper) v = v.toUpperCase(); var a = jparse(hid.value); if (v && a.indexOf(v) < 0) { a.push(v); setHidden(hid, a); } });
@@ -190,7 +194,18 @@
     }
     wrap.querySelector('[data-tag-add]').addEventListener('click', add);
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
-    list.addEventListener('click', function (e) { var b = e.target.closest('[data-rm]'); if (!b) return; var a = jparse(hid.value); a.splice(+b.getAttribute('data-rm'), 1); setHidden(hid, a); draw(); });
+    list.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rm]'); if (!b) return;
+      var a = jparse(hid.value), gone = a.splice(+b.getAttribute('data-rm'), 1)[0];
+      if (mhid) setHidden(mhid, jparse(mhid.value).filter(function (c) { return c !== gone; }));
+      setHidden(hid, a); draw();
+    });
+    list.addEventListener('change', function (e) {
+      var c = e.target.closest('[data-metal]'); if (!c || !mhid) return;
+      var name = jparse(hid.value)[+c.getAttribute('data-metal')], m = jparse(mhid.value).filter(function (z) { return z !== name; });
+      if (c.checked) m.push(name);
+      setHidden(mhid, m);
+    });
     draw();
   }
   function codePickHtml() { return '<div class="adm-pickbox" data-codepick><input type="hidden" name="productCodes" value="[]"><div class="adm-pickbox__list"></div></div>'; }
@@ -208,22 +223,38 @@
     });
   }
   function imagesHtml() {
-    return '<div class="adm-imgs" data-imgs><div class="adm-imgs__list"></div><label class="btn btn--ghost btn--sm adm-imgs__pick">+ เลือกรูปจากเครื่อง (เลือกได้หลายรูป)<input type="file" accept="image/*" multiple hidden></label></div>';
+    return '<div class="adm-imgs" data-imgs><div class="adm-imgs__list"></div><label class="btn btn--ghost btn--sm adm-imgs__pick">+ เลือกรูปจากเครื่อง<input type="file" accept="image/*" multiple hidden></label></div>';
   }
-  function initImages(wrap, state, changed, max) {
+  // opts.colors / opts.codes (functions) turn on the per-picture "which color / which code" selectors.
+  function initImages(wrap, state, changed, max, opts) {
+    opts = opts || {};
     var list = wrap.querySelector('.adm-imgs__list'), fi = wrap.querySelector('input[type=file]');
+    function opt(arr, cur, ph) { return '<option value="">' + ph + '</option>' + arr.map(function (v) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join(''); }
+    function tidy() {
+      var cs = opts.colors ? opts.colors() : null, ps = opts.codes ? opts.codes() : null;
+      state.forEach(function (it) {
+        if (cs) { if (cs.indexOf(it.color) < 0) it.color = ''; if (!it.color && cs.length === 1) it.color = cs[0]; }
+        if (ps) { var up = ps.map(function (z) { return z.toUpperCase(); }); if (up.indexOf(String(it.code || '').toUpperCase()) < 0) it.code = ''; if (!it.code && ps.length === 1) it.code = ps[0]; }
+      });
+    }
     function draw() {
+      tidy();
+      var cs = opts.colors ? opts.colors() : null, ps = opts.codes ? opts.codes() : null;
       list.innerHTML = state.length ? state.map(function (it, i) {
         return '<div class="adm-imgs__item"><img src="' + esc(it.url) + '" alt="รูปที่ ' + (i + 1) + '">' + (i === 0 ? '<span class="adm-imgs__cover">รูปปก</span>' : '') +
+          (cs ? '<label class="adm-imgs__sel">สีของรูปนี้ *<select data-ic="' + i + '" class="select' + (it.color ? '' : ' need') + '">' + opt(cs, it.color, '— เลือกสี —') + '</select></label>' : '') +
+          (ps ? '<label class="adm-imgs__sel">รหัสสินค้า *<select data-ik="' + i + '" class="select' + (it.code ? '' : ' need') + '">' + opt(ps, it.code, '— เลือกรหัส —') + '</select></label>' : '') +
           '<div class="adm-imgs__act">' + (i > 0 ? '<button type="button" data-cover="' + i + '">ตั้งเป็นรูปปก</button>' : '') + '<button type="button" data-del="' + i + '" class="danger">ลบ</button></div></div>';
       }).join('') : '<p class="adm-count">ยังไม่มีรูป</p>';
     }
+    wrap._redraw = draw;
     fi.addEventListener('change', function () {
       Array.prototype.forEach.call(fi.files, function (f) {
         if (!/^image\//.test(f.type)) { toast('ไฟล์ "' + f.name + '" ไม่ใช่รูปภาพ', true); return; }
+        var last = state[state.length - 1];
         if (max === 1) state.length = 0;
         else if (state.length >= 8) { toast('ใส่รูปได้สูงสุด 8 รูป', true); return; }
-        state.push({ file: f, url: URL.createObjectURL(f) });
+        state.push({ file: f, url: URL.createObjectURL(f), color: last ? last.color : '', code: last ? last.code : '' });
       });
       fi.value = ''; draw(); changed();
     });
@@ -233,6 +264,13 @@
       else if (c) state.unshift(state.splice(+c.getAttribute('data-cover'), 1)[0]);
       else return;
       draw(); changed();
+    });
+    list.addEventListener('change', function (e) {
+      var sc = e.target.closest('[data-ic]'), sk = e.target.closest('[data-ik]');
+      if (sc) { state[+sc.getAttribute('data-ic')].color = sc.value; sc.classList.toggle('need', !sc.value); }
+      else if (sk) { state[+sk.getAttribute('data-ik')].code = sk.value; sk.classList.toggle('need', !sk.value); }
+      else return;
+      e.stopPropagation(); changed();
     });
     draw();
   }
@@ -249,6 +287,7 @@
     if (!jparse(val('productCodes')).length) errs.productCodes = s.col === 'beys' ? 'กรุณาเพิ่มรหัสสินค้าอย่างน้อย 1 รหัส' : 'กรุณาเลือกรหัสสินค้าอย่างน้อย 1 รหัส';
     if (!jparse(val('colors')).length) errs.colors = 'กรุณาเพิ่มสีอย่างน้อย 1 สี';
     if (!imgState.length) errs.images = 'กรุณาเพิ่มรูปภาพอย่างน้อย 1 รูป';
+    else if (imgState.some(function (it) { return !it.color || !it.code; })) errs.images = 'กรุณาเลือก "สี" และ "รหัสสินค้า" ให้ครบทุกรูป (รูปแต่ละรูปต้องบอกว่าเป็นสีอะไร มาจากรหัสไหน)';
     return errs;
   }
   function showErrs(scope, errs, focus) {
@@ -275,13 +314,12 @@
     if (s.kind === 'full' || s.kind === 'basic') {
       var g2 = fld('f-weight', 'น้ำหนัก (Weight) หน่วยกรัม', '<input id="f-weight" name="weight" type="number" min="0" step="0.01" class="input" inputmode="decimal" placeholder="เช่น 35.2">', 'weight', true);
       if (s.hasSpin) g2 += '<div data-spin-field>' + fld('f-spin', 'ทิศทางหมุน (Spin)', '<select id="f-spin" name="spin" class="select"><option value="">— เลือก —</option><option value="Right">ขวา (Right)</option><option value="Left">ซ้าย (Left)</option></select>', 'spin', true) + '</div>';
-      if (s.hasMetalCoat) g2 += '<label class="adm-check"><input type="checkbox" name="metalCoat"> มีเมทัลโค้ท (Metal Coat)</label>';
       out += '<fieldset class="adm-fs"><legend>สเปก</legend>' + g2 + '</fieldset>';
       out += '<fieldset class="adm-fs"><legend>รหัสสินค้า (Product Code) และสี</legend>' +
         fld('', 'รหัสสินค้า', isBey ? tagsHtml('productCodes', 'พิมพ์รหัส เช่น BX-01 แล้วกด Enter') : codePickHtml(), 'productCodes', true,
           isBey ? 'ใส่ได้หลายรหัสต่อกล่อง รหัสเหล่านี้จะเป็นตัวเลือกให้ ใบมีด / แกนกลาง / ปลายแกน นำไปเลือก — ลบรหัสที่นี่แล้วจะถูกเอาออกจากชิ้นส่วนด้วย' : 'เลือกได้หลายรหัส (ชิ้นส่วนเดียวอยู่ได้หลายกล่อง) รายการรหัสมาจากหน้า "เบย์เบลด" ถ้าไม่มีรหัสที่ต้องการให้ไปเพิ่มที่หน้านั้นก่อน') +
-        fld('', 'สี (Color)', tagsHtml('colors', 'พิมพ์สี เช่น แดง แล้วกด Enter'), 'colors', true, 'ใส่ได้หลายสี') + '</fieldset>';
-      out += '<fieldset class="adm-fs"><legend>รูปภาพ</legend>' + fld('', 'รูปภาพ (ใส่ได้หลายรูป — หน้าเว็บจะสลับรูปให้อัตโนมัติ)', imagesHtml(), 'images', true, 'แนะนำรูปสี่เหลี่ยมจัตุรัส พื้นหลังขาว รูปแรกคือรูปปก') + '</fieldset>';
+        fld('', 'สี (Color)', tagsHtml('colors', 'พิมพ์สี เช่น แดง แล้วกด Enter', !!s.hasMetalCoat), 'colors', true, 'ใส่ได้หลายสี' + (s.hasMetalCoat ? ' — ติ๊ก "เมทัลโค้ท" ที่สีที่มีเมทัลโค้ท' : '')) + '</fieldset>';
+      out += '<fieldset class="adm-fs"><legend>รูปภาพ</legend>' + fld('', 'รูปภาพ (ใส่ได้หลายรูป — หน้าเว็บจะสลับรูปให้อัตโนมัติ)', imagesHtml(), 'images', true, 'เพิ่มสีและรหัสสินค้าด้านบนก่อน แล้วเลือกให้แต่ละรูปว่าเป็นสีอะไร มาจากรหัสไหน · รูปแรกคือรูปปก') + '</fieldset>';
       out += '<fieldset class="adm-fs"><legend>รายละเอียด</legend><div class="adm-field"><label for="f-desc">คำอธิบายเพิ่มเติม (ไม่บังคับ)</label><textarea id="f-desc" name="description" rows="3" maxlength="500" class="textarea"></textarea></div></fieldset>';
     }
     return '<p class="adm-tip">ช่องที่มีเครื่องหมาย <b>*</b> ต้องกรอกให้ครบจึงจะบันทึกได้</p>' + out;
@@ -291,11 +329,10 @@
     if ((s.kind === 'full' || s.hasType) && x.type) c.push(DB.typeBadge(x.type));
     if (x.weight) c.push('<span class="badge">' + esc(x.weight) + ' g</span>');
     if (codes.length) c.push('<span class="badge">รหัส ' + esc(codes.slice(0, 3).join(', ')) + (codes.length > 3 ? ' +' + (codes.length - 3) : '') + '</span>');
-    if (colors.length) c.push('<span class="badge">สี ' + esc(colors.join(', ')) + '</span>');
+    if (colors.length) c.push('<span class="badge">สี ' + esc(colors.map(function (cl) { return DB.metalOf(x).indexOf(cl) >= 0 ? cl + ' (เมทัลโค้ท)' : cl; }).join(', ')) + '</span>');
     if (imgs.length > 1) c.push('<span class="badge">' + imgs.length + ' รูป</span>');
     if (s.partsCategoryOptions && x.partsCategory) c.push('<span class="badge">' + esc(DB.partsLabel(x.partsCategory)) + '</span>');
     if (s.hasSpin && x.spin && x.partsCategory !== 'Lock Chip') c.push('<span class="badge">หมุน' + esc(DB.spinLabel(x.spin)) + '</span>');
-    if (s.hasMetalCoat && x.metalCoat) c.push('<span class="badge badge--metal">เมทัลโค้ท</span>');
     return c.join('');
   }
   function rowHtml(s, x) {
@@ -322,8 +359,11 @@
         return p.then(function () { return DB.col(name).all().then(function (rows) {
           return rows.reduce(function (pp, r) {
             var cs = DB.codesOf(r), keep = cs.filter(function (c) { return !gone[c.toUpperCase()]; });
-            if (keep.length === cs.length) return pp;
-            n++; return pp.then(function () { return DB.col(name).update(r.id, { productCodes: keep }); });
+            var gal = DB.galleryOf(r), gfix = gal.map(function (g) { return { url: g.url, color: g.color, code: g.code && gone[g.code.toUpperCase()] ? '' : g.code }; });
+            var gchg = gfix.some(function (g, i) { return g.code !== gal[i].code; });
+            if (keep.length === cs.length && !gchg) return pp;
+            n++; var patch = { productCodes: keep }; if (gal.length) patch.gallery = gfix;
+            return pp.then(function () { return DB.col(name).update(r.id, patch); });
           }, Promise.resolve());
         }); });
       }, Promise.resolve()).then(function () { return n; });
@@ -372,12 +412,13 @@
           if (!el.name) return;
           if (el.name === 'productCodes') { el.value = JSON.stringify(DB.codesOf(x)); return; }
           if (el.name === 'colors') { el.value = JSON.stringify(DB.colorsOf(x)); return; }
+          if (el.name === 'metalColors') { el.value = JSON.stringify(DB.metalOf(x).filter(function (c) { return DB.colorsOf(x).indexOf(c) >= 0; })); return; }
           if (el.type === 'checkbox') { el.checked = !!x[el.name]; return; }
           var v = x[el.name] == null ? '' : String(x[el.name]);
           if (el.tagName === 'SELECT' && v && !Array.prototype.some.call(el.options, function (op) { return op.value === v; })) { var op = document.createElement('option'); op.value = v; op.textContent = v; el.appendChild(op); }
           el.value = v; if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0;
         });
-        DB.imgsOf(x).forEach(function (u) { imgState.push({ url: u }); });
+        DB.galleryOf(x).forEach(function (g) { imgState.push({ url: g.url, color: g.color, code: g.code }); });
       } else {
         if (restoreDraft(form, key)) { var tip = document.createElement('p'); tip.className = 'adm-tip warn'; tip.textContent = 'กู้คืนข้อมูลที่ค้างไว้จากครั้งก่อนให้แล้ว (รูปภาพต้องเลือกใหม่อีกครั้ง)'; o.querySelector('.adm-drawer__body').prepend(tip); }
         form.addEventListener('input', function () { persistDraft(form, key); }); form.addEventListener('change', function () { persistDraft(form, key); });
@@ -387,22 +428,23 @@
       var cp = form.querySelector('[data-codepick]');
       if (cp) initCodePick(cp, master, function () { o.close(); current = SECTIONS.beys; drawTabs(); drawCurrent(); });
       var im = form.querySelector('[data-imgs]');
-      if (im) initImages(im, imgState, recheck);
+      var curList = function (n) { var el = form.elements[n]; return el ? jparse(el.value) : []; };
+      if (im) initImages(im, imgState, recheck, 0, { colors: function () { return curList('colors'); }, codes: function () { return curList('productCodes'); } });
       syncSpin();
-      form.addEventListener('input', recheck); form.addEventListener('change', recheck);
+      form.addEventListener('input', function (e) { if (im && (e.target.name === 'colors' || e.target.name === 'productCodes')) im._redraw(); recheck(); }); form.addEventListener('change', recheck);
       var first = form.querySelector('input[name="name"]'); if (first) first.focus();
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         var errs = validateForm(s, form, imgState);
         if (showErrs(form, errs, true)) { liveCheck = true; toast('กรอกข้อมูลยังไม่ครบ ' + Object.keys(errs).length + ' ช่อง — ดูข้อความสีแดงในแบบฟอร์ม', true); return; }
         var d = {}; new FormData(form).forEach(function (v, k) { if (k !== 'metalCoat') d[k] = v; });
-        if (s.hasMetalCoat) d.metalCoat = !!form.metalCoat.checked;
+        if ('metalColors' in d) d.metalColors = jparse(d.metalColors);
         if ('productCodes' in d) d.productCodes = jparse(d.productCodes);
         if ('colors' in d) d.colors = jparse(d.colors);
         busy(o.submitBtn, true, 'กำลังบันทึก…');
-        var urls = [];
-        imgState.reduce(function (p, it) { return p.then(function () { return it.file ? uploadFile(it.file).then(function (u) { urls.push(u); }) : urls.push(it.url); }); }, Promise.resolve()).then(function () {
-          if (imgState.length || 'productCodes' in d) d.images = urls;
+        var gallery = [];
+        imgState.reduce(function (p, it) { return p.then(function () { return (it.file ? uploadFile(it.file) : Promise.resolve(it.url)).then(function (u) { gallery.push({ url: u, color: it.color, code: it.code }); }); }); }, Promise.resolve()).then(function () {
+          if ('productCodes' in d) d.gallery = gallery;
           return editing ? DB.col(s.col).update(x.id, d) : DB.col(s.col).add(d);
         }).then(function () {
           if (!editing) clearDraft(key);

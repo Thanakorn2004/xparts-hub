@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 3000;
 // Bump this string whenever server.js changes - lets you confirm from the
 // browser (GET /api/version) that the file actually running on Render is
 // the one you just uploaded, instead of guessing after a restart.
-const APP_VERSION = '2026-12-16.10-multi-codes-colors-images';
+const APP_VERSION = '2026-12-20.11-color-gallery';
 
 // ---------- MongoDB Atlas connection ----------
 // Set MONGODB_URI in your environment (locally in a .env file loaded some
@@ -379,6 +379,19 @@ function strList(v, max) {
   }
   return out;
 }
+// Gallery = pictures that each say which color and which product code they show.
+function galleryList(v) {
+  if (!Array.isArray(v)) return [];
+  const out = [], seen = {};
+  for (const g of v) {
+    const url = String(g && g.url != null ? g.url : '').trim();
+    if (!url || seen[url]) continue;
+    seen[url] = 1;
+    out.push({ url, color: String((g && g.color) || '').trim(), code: String((g && g.code) || '').trim() });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
 function rowImages(r) { return strList(r && r.images && r.images.length ? r.images : (r && r.image ? [r.image] : [])); }
 async function deleteRowImages(r) { for (const u of rowImages(r)) await deleteGridfsImage(u); }
 const PART_COLS = { beys: 1, blades: 1, ratchets: 1, bits: 1 };
@@ -447,7 +460,9 @@ app.post('/api/:col', validCol, requireAuth, ah(async (req, res) => {
   }
   const productCodes = strList(b.productCodes !== undefined ? b.productCodes : b.productCode);
   const colors = strList(b.colors !== undefined ? b.colors : b.color);
-  const images = strList(b.images !== undefined ? b.images : b.image);
+  const gallery = b.gallery !== undefined ? galleryList(b.gallery) : strList(b.images !== undefined ? b.images : b.image).map(u => ({ url: u, color: '', code: '' }));
+  const images = gallery.map(g => g.url);
+  const metalColors = b.metalColors !== undefined ? strList(b.metalColors).filter(c => colors.indexOf(c) >= 0) : null;
   if (PART_COLS[colName]) {
     // Part pages now require complete data (checked in the admin form too).
     const miss = [];
@@ -456,6 +471,10 @@ app.post('/api/:col', validCol, requireAuth, ah(async (req, res) => {
     if (!productCodes.length) miss.push('รหัสสินค้า');
     if (!colors.length) miss.push('สี');
     if (!images.length) miss.push('รูปภาพ');
+    else if (b.gallery !== undefined) {
+      const up = productCodes.map(c => c.toUpperCase());
+      if (gallery.some(g => !g.color || colors.indexOf(g.color) < 0 || !g.code || up.indexOf(g.code.toUpperCase()) < 0)) miss.push('สีและรหัสสินค้าของรูปแต่ละรูป');
+    }
     if (miss.length) return res.status(400).json({ error: 'กรอกข้อมูลไม่ครบ: ' + miss.join(', ') });
   }
   const rec = {
@@ -466,13 +485,15 @@ app.post('/api/:col', validCol, requireAuth, ah(async (req, res) => {
     points: b.points === '' || b.points == null ? null : Number(b.points),
     image: images[0] || '',
     images: images,
+    gallery: gallery,
+    metalColors: metalColors || [],
     description: String(b.description || '').trim(),
     sectionId: b.sectionId === '' || b.sectionId == null ? null : Number(b.sectionId),
     productCode: productCodes.join(', '),
     productCodes: productCodes,
     color: colors.join(', '),
     colors: colors,
-    metalCoat: !!b.metalCoat,
+    metalCoat: metalColors ? metalColors.length > 0 : !!b.metalCoat,
     partsCategory: String(b.partsCategory || '').trim(),
     spin: String(b.spin || '').trim(),
     createdAt: new Date().toISOString()
@@ -503,8 +524,14 @@ app.put('/api/:col/:id', validCol, requireAuth, ah(async (req, res) => {
   else if ('color' in b) { const l = strList(b.color); patch.colors = l; patch.color = l.join(', '); }
   if ('partsCategory' in b) patch.partsCategory = str('partsCategory');
   if ('spin' in b) patch.spin = str('spin');
-  if ('metalCoat' in b) patch.metalCoat = !!b.metalCoat;
-  if ('images' in b) {
+  if ('metalColors' in b) { const l = strList(b.metalColors); patch.metalColors = l; patch.metalCoat = l.length > 0; }
+  else if ('metalCoat' in b) patch.metalCoat = !!b.metalCoat;
+  if ('gallery' in b) {
+    const gl = galleryList(b.gallery), keep = {};
+    gl.forEach(g => { keep[g.url] = 1; });
+    for (const old of rowImages(existing)) if (!keep[old]) await deleteGridfsImage(old);
+    patch.gallery = gl; patch.images = gl.map(g => g.url); patch.image = patch.images[0] || '';
+  } else if ('images' in b) {
     const l = strList(b.images, 12), keep = {};
     l.forEach(u => { keep[u] = 1; });
     for (const old of rowImages(existing)) if (!keep[old]) await deleteGridfsImage(old); // tidy replaced/removed uploads

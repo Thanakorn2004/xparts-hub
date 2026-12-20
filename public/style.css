@@ -289,3 +289,8 @@ main.container { padding-top: 32px; padding-bottom: 72px; }
 .modal__row dt { font-size: 13px; color: var(--muted); font-weight: 700; }
 .modal__row dd { margin: 0; font-weight: 600; }
 @media (max-width: 760px) { .modal__panel { grid-template-columns: 1fr; } .modal { padding: 0; align-items: flex-end; } .modal__panel { border-radius: 16px 16px 0 0; max-height: 94vh; } }
+.card__cap { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 16px); background: rgba(15, 23, 42, .82); color: #fff; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; pointer-events: none; }
+.modal__cap { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 14.5px; }
+.chip--pick { min-height: 36px; padding: 4px 14px; font-size: 14px; margin: 0 6px 6px 0; }
+.chip--pick[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.chip--pick:disabled { opacity: .5; cursor: not-allowed; }
