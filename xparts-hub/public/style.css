@@ -258,3 +258,34 @@ main.container { padding-top: 32px; padding-bottom: 72px; }
 .auth-back:hover { text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* ---- clickable cards, auto-rotating pictures, detail popup ---- */
+.card--click { cursor: pointer; }
+.card--click:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 2px; }
+.card__media img { transition: opacity .25s; }
+.card__dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
+.card__dots i { width: 7px; height: 7px; border-radius: 50%; background: #cbd5e1; border: 1px solid #94a3b8; }
+.card__dots i.on { background: var(--ink); border-color: var(--ink); }
+.card__more { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--brand-ink); }
+.chip--static { cursor: default; min-height: 32px; padding: 3px 12px; font-size: 14px; }
+.modal { position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, .75); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal__panel { position: relative; background: #fff; border-radius: 16px; width: min(960px, 100%); max-height: 100%; overflow-y: auto; display: grid; grid-template-columns: 1.1fr 1fr; box-shadow: var(--shadow-lg); }
+.modal__close { position: absolute; top: 10px; right: 10px; z-index: 3; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; box-shadow: var(--shadow); font-size: 26px; cursor: pointer; color: var(--ink); }
+.modal__gallery { background: #f1f4f8; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.modal__stage { position: relative; display: grid; place-items: center; }
+.modal__stage > img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
+.modal__nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .92); box-shadow: var(--shadow); font-size: 28px; line-height: 1; cursor: pointer; }
+.modal__nav.prev { left: 6px; } .modal__nav.next { right: 6px; }
+.modal__count { position: absolute; right: 8px; bottom: 8px; background: rgba(15, 23, 42, .8); color: #fff; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+.modal__thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+.modal__thumbs button { width: 60px; height: 60px; padding: 2px; border: 2px solid transparent; background: #fff; border-radius: 8px; cursor: pointer; }
+.modal__thumbs button[aria-current="true"] { border-color: var(--ink); }
+.modal__thumbs img { width: 100%; height: 100%; object-fit: contain; }
+.modal__info { padding: 28px 26px; display: flex; flex-direction: column; gap: 10px; }
+.modal__info h2 { font-size: 26px; word-break: break-word; }
+.modal__desc { color: var(--ink-2); white-space: pre-line; }
+.modal__info dl { margin: 6px 0 0; display: grid; gap: 12px; }
+.modal__row { display: grid; gap: 4px; padding-top: 12px; border-top: 1px dashed var(--line-strong); }
+.modal__row dt { font-size: 13px; color: var(--muted); font-weight: 700; }
+.modal__row dd { margin: 0; font-weight: 600; }
+@media (max-width: 760px) { .modal__panel { grid-template-columns: 1fr; } .modal { padding: 0; align-items: flex-end; } .modal__panel { border-radius: 16px 16px 0 0; max-height: 94vh; } }

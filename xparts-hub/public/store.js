@@ -9,6 +9,11 @@ window.XPartsDB = (function () {
 
   function fire() { window.dispatchEvent(new Event('xparts:changed')); }
   function sortDesc(rows) { return rows.slice().sort(function (a, b) { return Number(b.id) - Number(a.id); }); }
+  function list(v) {
+    if (typeof v === 'string') v = v.trim() ? [v] : [];
+    var out = []; (Array.isArray(v) ? v : []).forEach(function (x) { var t = String(x == null ? '' : x).trim(); if (t && out.indexOf(t) < 0) out.push(t); });
+    return out;
+  }
   function normalize(d) {
     var out = {
       name: String(d.name || '').trim(),
@@ -21,8 +26,11 @@ window.XPartsDB = (function () {
     // collections that don't use them (beys, blades, categories...) stay clean.
     if (d.points !== undefined) out.points = d.points === '' || d.points == null ? null : Number(d.points);
     if (d.sectionId !== undefined) out.sectionId = d.sectionId === '' || d.sectionId == null ? null : Number(d.sectionId);
-    if (d.productCode !== undefined) out.productCode = String(d.productCode || '').trim();
-    if (d.color !== undefined) out.color = String(d.color || '').trim();
+    if (d.productCodes !== undefined) { out.productCodes = list(d.productCodes); out.productCode = out.productCodes.join(', '); }
+    else if (d.productCode !== undefined) out.productCode = String(d.productCode || '').trim();
+    if (d.colors !== undefined) { out.colors = list(d.colors); out.color = out.colors.join(', '); }
+    else if (d.color !== undefined) out.color = String(d.color || '').trim();
+    if (d.images !== undefined) { out.images = list(d.images); out.image = out.images[0] || ''; }
     if (d.metalCoat !== undefined) out.metalCoat = !!d.metalCoat;
     if (d.partsCategory !== undefined) out.partsCategory = String(d.partsCategory || '').trim();
     if (d.spin !== undefined) out.spin = String(d.spin || '').trim();
@@ -34,6 +42,9 @@ window.XPartsDB = (function () {
   function partial(d) {
     var full = normalize(d), out = {};
     Object.keys(d).forEach(function (k) { if (k in full && !(k === 'image' && d.image === undefined)) out[k] = full[k]; });
+    if (d.images !== undefined) out.image = full.image;
+    if (d.productCodes !== undefined) out.productCode = full.productCode;
+    if (d.colors !== undefined) out.color = full.color;
     return out;
   }
 
@@ -82,34 +93,36 @@ window.XPartsDB = (function () {
   };
   function partsLabel(p) { return PARTS_TH[p] || p; }
 
+  // Multi-value accessors that also understand old single-value records.
+  function imgsOf(x) { var l = list(x && x.images && x.images.length ? x.images : (x && x.image ? [x.image] : [])); return l; }
+  function colorsOf(x) { return list(x && x.colors && x.colors.length ? x.colors : (x && x.color ? [x.color] : [])); }
+  function codesOf(x) { return list(x && x.productCodes && x.productCodes.length ? x.productCodes : (x && x.productCode ? [x.productCode] : [])); }
+
   var ICON_EMPTY = '<svg class="empty__icon" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#0f172a"/><circle cx="32" cy="32" r="17" fill="#caff04"/><text x="32" y="40" text-anchor="middle" font-family="Arial" font-weight="900" font-size="22" fill="#0f172a">X</text></svg>';
 
-  // Standard catalog card: image on top (never cropped), then the important
-  // facts first, the rest in a compact labelled list.
+  // Cards keep their record in a small registry so the popup can show everything.
+  var REG = {}, regN = 0;
   function card(x, badge) {
+    var key = 'k' + (++regN); REG[key] = x;
     var rows = [];
     function add(label, val) { if (val !== undefined && val !== null && String(val).trim() !== '') rows.push([label, val]); }
+    var codes = codesOf(x), colors = colorsOf(x), imgs = imgsOf(x);
     add('น้ำหนัก (Weight)', x.weight ? x.weight + ' g' : '');
-    add('รหัสสินค้า (Product Code)', x.productCode);
-    add('สี (Color)', x.color);
-    add('หมวดชิ้นส่วน (Parts)', x.partsCategory ? partsLabel(x.partsCategory) : '');
-    if (x.partsCategory !== 'Lock Chip') add('ทิศทางหมุน (Spin)', x.spin ? (SPIN_TH[x.spin] || x.spin) : '');
+    add('รหัสสินค้า (Code)', codes.join(', '));
+    add('สี (Color)', colors.join(', '));
     add('คะแนน (Points)', x.points);
-    var details = rows.map(function (r) {
-      return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
-    }).join('');
+    var details = rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('');
     var b = badge || x.type;
-    var hasImg = !!x.image;
     var tags = (b ? typeBadge(b) : '') + (x.metalCoat ? '<span class="badge badge--metal">เมทัลโค้ท (Metal Coat)</span>' : '');
-    return '<article class="card">' +
-      '<div class="card__media"><img src="' + esc(x.image || PLACEHOLDER) + '" onerror="this.src=window.XPartsDB.placeholder" loading="lazy" ' +
-      (hasImg ? 'data-zoom="1" tabindex="0" role="button" aria-label="ดูรูปเต็มของ ' + esc(x.name || 'รายการนี้') + '" ' : '') +
-      'alt="' + esc(x.name || 'ไม่ระบุชื่อ') + '">' + (hasImg ? '<span class="zoom-hint">แตะเพื่อดูรูปเต็ม</span>' : '') + '</div>' +
+    var dots = imgs.length > 1 ? '<span class="card__dots" aria-hidden="true">' + imgs.map(function (_, i) { return '<i' + (i === 0 ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
+    return '<article class="card card--click" data-k="' + key + '" tabindex="0" role="button" aria-label="ดูรายละเอียดของ ' + esc(x.name || 'รายการนี้') + '">' +
+      '<div class="card__media"' + (imgs.length > 1 ? ' data-imgs="' + esc(JSON.stringify(imgs)) + '"' : '') + '><img src="' + esc(imgs[0] || PLACEHOLDER) + '" onerror="this.src=window.XPartsDB.placeholder" loading="lazy" alt="' + esc(x.name || 'ไม่ระบุชื่อ') + '">' +
+      dots + (imgs.length > 1 ? '<span class="zoom-hint">' + imgs.length + ' รูป</span>' : '') + '</div>' +
       '<div class="card__body">' + (tags ? '<div class="card__tags">' + tags + '</div>' : '') +
       '<h3 class="card__title">' + esc(x.name || 'ไม่ระบุชื่อ') + '</h3>' +
       (x.description ? '<p class="card__desc">' + esc(x.description) + '</p>' : '') +
       (details ? '<dl class="facts">' + details + '</dl>' : '') +
-      '</div></article>';
+      '<span class="card__more">ดูรายละเอียดทั้งหมด ›</span></div></article>';
   }
   function empty(msg, title) {
     return '<div class="empty">' + ICON_EMPTY + '<h3>' + esc(title || 'ยังไม่มีข้อมูล') + '</h3><p>' + esc(msg || 'ยังไม่มีข้อมูลในระบบ') + '</p></div>';
@@ -119,32 +132,97 @@ window.XPartsDB = (function () {
     return s;
   }
 
-  // Click (or Enter on) a picture to see it full size (click / Esc to close).
-  function openZoom(src) {
-    var ov = document.createElement('div');
-    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'รูปภาพขยาย');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.92);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';
-    ov.innerHTML = '<img src="' + esc(src) + '" style="max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:12px" alt="">' +
-      '<button type="button" aria-label="ปิด" style="position:absolute;top:12px;right:16px;width:48px;height:48px;border-radius:50%;border:0;background:#fff;color:#0f172a;font:700 26px Arial;cursor:pointer">&times;</button>';
-    function onKey(ev) { if (ev.key === 'Escape') close(); }
-    function close() { ov.remove(); document.removeEventListener('keydown', onKey); }
-    ov.addEventListener('click', close);
-    document.addEventListener('keydown', onKey);
-    document.body.appendChild(ov);
-    ov.querySelector('button').focus();
+  /* ---- auto-rotating pictures on cards with more than one image ---- */
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setInterval(function () {
+    if (reduce || document.hidden) return;
+    var boxes = document.querySelectorAll('.card__media[data-imgs]');
+    for (var i = 0; i < boxes.length; i++) {
+      var box = boxes[i];
+      if (box.matches(':hover')) continue;
+      var list_; try { list_ = JSON.parse(box.getAttribute('data-imgs')); } catch (e) { continue; }
+      var n = ((+box.getAttribute('data-i') || 0) + 1) % list_.length;
+      box.setAttribute('data-i', n);
+      var im = box.querySelector('img'); im.style.opacity = 0;
+      (function (im, src) { setTimeout(function () { im.src = src; im.style.opacity = 1; }, 220); })(im, list_[n]);
+      var dots = box.querySelectorAll('.card__dots i');
+      for (var d = 0; d < dots.length; d++) dots[d].className = d === n ? 'on' : '';
+    }
+  }, 3200);
+
+  /* ---- detail popup ---- */
+  var beyCodes = null; // code -> bey name, loaded once for "which box is this part in"
+  function loadBeyCodes() {
+    if (beyCodes) return Promise.resolve(beyCodes);
+    return col('beys').all().then(function (rows) {
+      var m = {}; rows.forEach(function (b) { codesOf(b).forEach(function (c) { m[c.toUpperCase()] = b.name; }); });
+      beyCodes = m; return m;
+    }).catch(function () { return {}; });
   }
-  document.addEventListener('click', function (e) {
-    var img = e.target.closest && e.target.closest('img[data-zoom]');
-    if (!img || img.getAttribute('src') === PLACEHOLDER) return;
-    openZoom(img.getAttribute('src'));
-  });
+  window.addEventListener('xparts:changed', function () { beyCodes = null; });
+
+  function openDetail(x) {
+    var imgs = imgsOf(x), colors = colorsOf(x), codes = codesOf(x), idx = 0;
+    var ov = document.createElement('div'); ov.className = 'modal';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'รายละเอียด ' + (x.name || ''));
+    function row(l, v) { return v ? '<div class="modal__row"><dt>' + esc(l) + '</dt><dd>' + v + '</dd></div>' : ''; }
+    function chips(l) { return l.map(function (t) { return '<span class="chip chip--static">' + esc(t) + '</span>'; }).join(' '); }
+    var gallery = imgs.length
+      ? '<div class="modal__stage"><img id="md-main" src="' + esc(imgs[0]) + '" alt="' + esc(x.name || '') + '">' +
+        (imgs.length > 1 ? '<button type="button" class="modal__nav prev" aria-label="รูปก่อนหน้า">‹</button><button type="button" class="modal__nav next" aria-label="รูปถัดไป">›</button><span class="modal__count" id="md-count"></span>' : '') + '</div>' +
+        (imgs.length > 1 ? '<div class="modal__thumbs">' + imgs.map(function (u, i) { return '<button type="button" data-i="' + i + '" aria-label="รูปที่ ' + (i + 1) + '"><img src="' + esc(u) + '" alt=""></button>'; }).join('') + '</div>' : '')
+      : '<div class="modal__stage"><img src="' + PLACEHOLDER + '" alt=""></div>';
+    ov.innerHTML = '<div class="modal__panel"><button type="button" class="modal__close" aria-label="ปิด">&times;</button>' +
+      '<div class="modal__gallery">' + gallery + '</div><div class="modal__info"><div class="card__tags">' + (x.type ? typeBadge(x.type) : '') + (x.metalCoat ? '<span class="badge badge--metal">เมทัลโค้ท (Metal Coat)</span>' : '') + '</div>' +
+      '<h2>' + esc(x.name || 'ไม่ระบุชื่อ') + '</h2>' + (x.description ? '<p class="modal__desc">' + esc(x.description) + '</p>' : '') +
+      '<dl>' + row('น้ำหนัก (Weight)', x.weight ? esc(x.weight) + ' g' : '') +
+      row('หมวดชิ้นส่วน (Parts)', x.partsCategory ? esc(partsLabel(x.partsCategory)) : '') +
+      (x.partsCategory !== 'Lock Chip' ? row('ทิศทางหมุน (Spin)', x.spin ? esc(SPIN_TH[x.spin] || x.spin) : '') : '') +
+      row('คะแนน (Points)', x.points != null && x.points !== '' ? esc(x.points) : '') +
+      row('สีที่มี (' + colors.length + ')', chips(colors)) +
+      row('รหัสสินค้า (' + codes.length + ')', '<span id="md-codes">' + chips(codes) + '</span>') +
+      '</dl></div></div>';
+    function show(i) {
+      if (!imgs.length) return;
+      idx = (i + imgs.length) % imgs.length;
+      ov.querySelector('#md-main').src = imgs[idx];
+      var c = ov.querySelector('#md-count'); if (c) c.textContent = (idx + 1) + ' / ' + imgs.length;
+      ov.querySelectorAll('.modal__thumbs button').forEach(function (b, k) { b.setAttribute('aria-current', k === idx ? 'true' : 'false'); });
+    }
+    function onKey(ev) {
+      if (ev.key === 'Escape') close();
+      else if (ev.key === 'ArrowLeft') show(idx - 1);
+      else if (ev.key === 'ArrowRight') show(idx + 1);
+    }
+    var prevFocus = document.activeElement;
+    function close() { ov.remove(); document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; if (prevFocus && prevFocus.focus) try { prevFocus.focus(); } catch (e) {} }
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov || e.target.closest('.modal__close')) return close();
+      if (e.target.closest('.prev')) return show(idx - 1);
+      if (e.target.closest('.next')) return show(idx + 1);
+      var t = e.target.closest('.modal__thumbs button'); if (t) show(+t.getAttribute('data-i'));
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    document.body.appendChild(ov);
+    show(0); ov.querySelector('.modal__close').focus();
+    // For parts: say which boxed Beyblade each code belongs to.
+    if (codes.length) loadBeyCodes().then(function (m) {
+      var el = ov.querySelector('#md-codes'); if (!el || !document.body.contains(ov)) return;
+      el.innerHTML = codes.map(function (c) { var n = m[c.toUpperCase()]; return '<span class="chip chip--static">' + esc(c) + (n && n !== x.name ? ' · ' + esc(n) : '') + '</span>'; }).join(' ');
+    });
+  }
+  function activate(e) {
+    var c = e.target.closest && e.target.closest('.card--click');
+    if (!c) return;
+    var x = REG[c.getAttribute('data-k')]; if (x) openDetail(x);
+  }
+  document.addEventListener('click', activate);
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    var img = e.target.closest && e.target.closest('img[data-zoom]');
-    if (!img || img.getAttribute('src') === PLACEHOLDER) return;
-    e.preventDefault(); openZoom(img.getAttribute('src'));
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('card--click')) { e.preventDefault(); activate(e); }
   });
 
-  return { col: col, placeholder: PLACEHOLDER, esc: esc, card: card, empty: empty, skeletons: skeletons,
-           typeLabel: typeLabel, typeBadge: typeBadge, partsLabel: partsLabel, spinLabel: function (s) { return SPIN_TH[s] || s; } };
+  return { col: col, placeholder: PLACEHOLDER, esc: esc, card: card, empty: empty, skeletons: skeletons, list: list,
+           typeLabel: typeLabel, typeBadge: typeBadge, partsLabel: partsLabel, spinLabel: function (s) { return SPIN_TH[s] || s; },
+           imgsOf: imgsOf, colorsOf: colorsOf, codesOf: codesOf };
 })();

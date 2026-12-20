@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 3000;
 // Bump this string whenever server.js changes - lets you confirm from the
 // browser (GET /api/version) that the file actually running on Render is
 // the one you just uploaded, instead of guessing after a restart.
-const APP_VERSION = '2026-11-28.9-admin-backup';
+const APP_VERSION = '2026-12-16.10-multi-codes-colors-images';
 
 // ---------- MongoDB Atlas connection ----------
 // Set MONGODB_URI in your environment (locally in a .env file loaded some
@@ -365,6 +365,24 @@ async function deleteGridfsImage(url) {
   try { await bucket.delete(new ObjectId(url.slice('/api/images/'.length))); } catch (e) { /* already gone, or invalid id - fine */ }
 }
 
+// Multi-value fields: product codes, colors and images are arrays of strings.
+// The old single fields (productCode / color / image) are kept in sync
+// (joined text / first image) so older pages, search and backups still work.
+function strList(v, max) {
+  if (typeof v === 'string') v = v.trim() ? [v] : [];
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  for (const x of v) {
+    const t = String(x == null ? '' : x).trim();
+    if (t && out.indexOf(t) < 0) out.push(t);
+    if (out.length >= (max || 30)) break;
+  }
+  return out;
+}
+function rowImages(r) { return strList(r && r.images && r.images.length ? r.images : (r && r.image ? [r.image] : [])); }
+async function deleteRowImages(r) { for (const u of rowImages(r)) await deleteGridfsImage(u); }
+const PART_COLS = { beys: 1, blades: 1, ratchets: 1, bits: 1 };
+
 /* ---------- version, backup & restore (must come before /api/:col) ---------- */
 app.get('/api/version', ah(async (req, res) => {
   const adminCount = await db.collection('users').countDocuments();
@@ -427,17 +445,33 @@ app.post('/api/:col', validCol, requireAuth, ah(async (req, res) => {
   if (BLOCK_CARD_COLS[colName]) {
     if (b.sectionId == null || b.sectionId === '') return res.status(400).json({ error: 'sectionId is required' });
   }
+  const productCodes = strList(b.productCodes !== undefined ? b.productCodes : b.productCode);
+  const colors = strList(b.colors !== undefined ? b.colors : b.color);
+  const images = strList(b.images !== undefined ? b.images : b.image);
+  if (PART_COLS[colName]) {
+    // Part pages now require complete data (checked in the admin form too).
+    const miss = [];
+    if (!name) miss.push('ชื่อ');
+    if (!(Number(b.weight) > 0)) miss.push('น้ำหนัก');
+    if (!productCodes.length) miss.push('รหัสสินค้า');
+    if (!colors.length) miss.push('สี');
+    if (!images.length) miss.push('รูปภาพ');
+    if (miss.length) return res.status(400).json({ error: 'กรอกข้อมูลไม่ครบ: ' + miss.join(', ') });
+  }
   const rec = {
     id: Date.now(),
     name: name,
     type: b.type ? String(b.type).toUpperCase() : '',
     weight: b.weight === '' || b.weight == null ? null : Number(b.weight),
     points: b.points === '' || b.points == null ? null : Number(b.points),
-    image: b.image || '',
+    image: images[0] || '',
+    images: images,
     description: String(b.description || '').trim(),
     sectionId: b.sectionId === '' || b.sectionId == null ? null : Number(b.sectionId),
-    productCode: String(b.productCode || '').trim(),
-    color: String(b.color || '').trim(),
+    productCode: productCodes.join(', '),
+    productCodes: productCodes,
+    color: colors.join(', '),
+    colors: colors,
     metalCoat: !!b.metalCoat,
     partsCategory: String(b.partsCategory || '').trim(),
     spin: String(b.spin || '').trim(),
@@ -463,12 +497,19 @@ app.put('/api/:col/:id', validCol, requireAuth, ah(async (req, res) => {
   if ('weight' in b) patch.weight = num('weight');
   if ('points' in b) patch.points = num('points');
   if ('description' in b) patch.description = str('description');
-  if ('productCode' in b) patch.productCode = str('productCode');
-  if ('color' in b) patch.color = str('color');
+  if ('productCodes' in b) { const l = strList(b.productCodes); patch.productCodes = l; patch.productCode = l.join(', '); }
+  else if ('productCode' in b) { const l = strList(b.productCode); patch.productCodes = l; patch.productCode = l.join(', '); }
+  if ('colors' in b) { const l = strList(b.colors); patch.colors = l; patch.color = l.join(', '); }
+  else if ('color' in b) { const l = strList(b.color); patch.colors = l; patch.color = l.join(', '); }
   if ('partsCategory' in b) patch.partsCategory = str('partsCategory');
   if ('spin' in b) patch.spin = str('spin');
   if ('metalCoat' in b) patch.metalCoat = !!b.metalCoat;
-  if ('image' in b) {
+  if ('images' in b) {
+    const l = strList(b.images, 12), keep = {};
+    l.forEach(u => { keep[u] = 1; });
+    for (const old of rowImages(existing)) if (!keep[old]) await deleteGridfsImage(old); // tidy replaced/removed uploads
+    patch.images = l; patch.image = l[0] || '';
+  } else if ('image' in b) {
     const newImg = b.image || '';
     const oldImg = existing.image || '';
     // tidy up the replaced upload so old files/images don't pile up
@@ -487,23 +528,23 @@ app.delete('/api/:col/:id', validCol, requireAuth, ah(async (req, res) => {
   const colName = req.params.col;
   const existing = await findRow(colName, req.params.id);
   await deleteRow(colName, req.params.id);
-  if (existing) await deleteGridfsImage(existing.image);
+  if (existing) await deleteRowImages(existing);
   // deleting a "section" (banner block) cascades to its cards
   if (BLOCK_SECTION_COLS[colName]) {
     const cardCol = BLOCK_SECTION_COLS[colName];
     const cards = await col(cardCol).find({ sectionId: Number(req.params.id) }, { projection: { _id: 0 } }).toArray();
-    for (const c of cards) await deleteGridfsImage(c.image);
+    for (const c of cards) await deleteRowImages(c);
     await col(cardCol).deleteMany({ sectionId: Number(req.params.id) });
   }
   res.json({ ok: true });
 }));
 app.delete('/api/:col', validCol, requireAuth, ah(async (req, res) => {
   const rows = await readCol(req.params.col);
-  for (const r of rows) await deleteGridfsImage(r.image);
+  for (const r of rows) await deleteRowImages(r);
   await clearCol(req.params.col);
   if (BLOCK_SECTION_COLS[req.params.col]) {
     const cardRows = await readCol(BLOCK_SECTION_COLS[req.params.col]);
-    for (const r of cardRows) await deleteGridfsImage(r.image);
+    for (const r of cardRows) await deleteRowImages(r);
     await clearCol(BLOCK_SECTION_COLS[req.params.col]);
   }
   res.json({ ok: true });
