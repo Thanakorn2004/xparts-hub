@@ -284,7 +284,8 @@
     if (s.partsCategoryOptions && !val('partsCategory')) errs.partsCategory = 'กรุณาเลือกหมวดชิ้นส่วน';
     if (!(Number(val('weight')) > 0)) errs.weight = 'กรุณากรอกน้ำหนัก (ตัวเลขมากกว่า 0)';
     if (s.hasSpin && val('partsCategory') !== 'Lock Chip' && !val('spin')) errs.spin = 'กรุณาเลือกทิศทางหมุน';
-    if (!jparse(val('productCodes')).length) errs.productCodes = s.col === 'beys' ? 'กรุณาเพิ่มรหัสสินค้าอย่างน้อย 1 รหัส' : 'กรุณาเลือกรหัสสินค้าอย่างน้อย 1 รหัส';
+    if (s.col === 'beys') { if (!val('mainCode')) errs.mainCode = 'กรุณากรอกรหัสสินค้าหลักของกล่องนี้ เช่น BX-01'; }
+    else if (!jparse(val('productCodes')).length) errs.productCodes = 'กรุณาเลือกรหัสสินค้าอย่างน้อย 1 รหัส';
     if (!jparse(val('colors')).length) errs.colors = 'กรุณาเพิ่มสีอย่างน้อย 1 สี';
     if (!imgState.length) errs.images = 'กรุณาเพิ่มรูปภาพอย่างน้อย 1 รูป';
     else if (imgState.some(function (it) { return !it.color || !it.code; })) errs.images = 'กรุณาเลือก "สี" และ "รหัสสินค้า" ให้ครบทุกรูป (รูปแต่ละรูปต้องบอกว่าเป็นสีอะไร มาจากรหัสไหน)';
@@ -305,6 +306,13 @@
     return Object.keys(errs).length;
   }
 
+  // box page: main code first, then the extra codes (no duplicates)
+  function allCodes(form, extras) {
+    var m = form.elements.mainCode ? String(form.elements.mainCode.value || '').trim().toUpperCase() : '', out = [], seen = {};
+    [m].concat(extras || []).forEach(function (c) { c = String(c || '').trim(); if (c && !seen[c.toUpperCase()]) { seen[c.toUpperCase()] = 1; out.push(c); } });
+    return out;
+  }
+
   function formBody(s) {
     var isBey = s.col === 'beys', out = '';
     var g1 = fld('f-name', 'ชื่อ (Name)', '<input id="f-name" name="name" maxlength="80" class="input" placeholder="' + esc(s.hint) + '">', 'name', true);
@@ -316,8 +324,9 @@
       if (s.hasSpin) g2 += '<div data-spin-field>' + fld('f-spin', 'ทิศทางหมุน (Spin)', '<select id="f-spin" name="spin" class="select"><option value="">— เลือก —</option><option value="Right">ขวา (Right)</option><option value="Left">ซ้าย (Left)</option></select>', 'spin', true) + '</div>';
       out += '<fieldset class="adm-fs"><legend>สเปก</legend>' + g2 + '</fieldset>';
       out += '<fieldset class="adm-fs"><legend>รหัสสินค้า (Product Code) และสี</legend>' +
-        fld('', 'รหัสสินค้า', isBey ? tagsHtml('productCodes', 'พิมพ์รหัส เช่น BX-01 แล้วกด Enter') : codePickHtml(), 'productCodes', true,
-          isBey ? 'ใส่ได้หลายรหัสต่อกล่อง รหัสเหล่านี้จะเป็นตัวเลือกให้ ใบมีด / แกนกลาง / ปลายแกน นำไปเลือก — ลบรหัสที่นี่แล้วจะถูกเอาออกจากชิ้นส่วนด้วย' : 'เลือกได้หลายรหัส (ชิ้นส่วนเดียวอยู่ได้หลายกล่อง) รายการรหัสมาจากหน้า "เบย์เบลด" ถ้าไม่มีรหัสที่ต้องการให้ไปเพิ่มที่หน้านั้นก่อน') +
+        (isBey ? fld('f-main', 'รหัสสินค้าหลักของกล่อง (Main code)', '<input id="f-main" name="mainCode" maxlength="40" class="input" placeholder="เช่น BX-01" autocomplete="off" style="text-transform:uppercase">', 'mainCode', true, 'รหัสหลักที่ติดอยู่บนกล่องเบย์นี้ — จะแสดงเด่นๆ บนการ์ดและป๊อปอัป') : '') +
+        fld('', isBey ? 'รหัสสินค้าอื่นของกล่องนี้ (ถ้ามี)' : 'รหัสสินค้า', isBey ? tagsHtml('productCodes', 'พิมพ์รหัสอื่น เช่น BX-01-2 แล้วกด Enter') : codePickHtml(), 'productCodes', !isBey,
+          isBey ? 'ไม่บังคับ — รหัสทั้งหมด (หลัก + อื่นๆ) จะเป็นตัวเลือกให้ ใบมีด / แกนกลาง / ปลายแกน นำไปเลือก คลิกรหัสที่ชิ้นส่วนแล้วจะลิงก์มาที่กล่องนี้ — ลบรหัสแล้วจะถูกเอาออกจากชิ้นส่วนด้วย' : 'เลือกได้หลายรหัส (ชิ้นส่วนเดียวอยู่ได้หลายกล่อง) รายการรหัสมาจากหน้า "เบย์เบลด" ถ้าไม่มีรหัสที่ต้องการให้ไปเพิ่มที่หน้านั้นก่อน') +
         fld('', 'สี (Color)', tagsHtml('colors', 'พิมพ์สี เช่น แดง แล้วกด Enter', !!s.hasMetalCoat), 'colors', true, 'ใส่ได้หลายสี' + (s.hasMetalCoat ? ' — ติ๊ก "เมทัลโค้ท" ที่สีที่มีเมทัลโค้ท' : '')) + '</fieldset>';
       out += '<fieldset class="adm-fs"><legend>รูปภาพ</legend>' + fld('', 'รูปภาพ (ใส่ได้หลายรูป — หน้าเว็บจะสลับรูปให้อัตโนมัติ)', imagesHtml(), 'images', true, 'เพิ่มสีและรหัสสินค้าด้านบนก่อน แล้วเลือกให้แต่ละรูปว่าเป็นสีอะไร มาจากรหัสไหน · รูปแรกคือรูปปก') + '</fieldset>';
       out += '<fieldset class="adm-fs"><legend>รายละเอียด</legend><div class="adm-field"><label for="f-desc">คำอธิบายเพิ่มเติม (ไม่บังคับ)</label><textarea id="f-desc" name="description" rows="3" maxlength="500" class="textarea"></textarea></div></fieldset>';
@@ -328,7 +337,9 @@
     var c = [], codes = DB.codesOf(x), colors = DB.colorsOf(x), imgs = DB.imgsOf(x);
     if ((s.kind === 'full' || s.hasType) && x.type) c.push(DB.typeBadge(x.type));
     if (x.weight) c.push('<span class="badge">' + esc(x.weight) + ' g</span>');
-    if (codes.length) c.push('<span class="badge">รหัส ' + esc(codes.slice(0, 3).join(', ')) + (codes.length > 3 ? ' +' + (codes.length - 3) : '') + '</span>');
+    if (x._bey && DB.mainOf(x)) c.push('<span class="badge badge--code">รหัสหลัก ' + esc(DB.mainOf(x)) + '</span>');
+    var oc = x._bey ? DB.otherCodes(x) : codes;
+    if (oc.length) c.push('<span class="badge">' + (x._bey ? 'รหัสอื่น ' : 'รหัส ') + esc(oc.slice(0, 3).join(', ')) + (oc.length > 3 ? ' +' + (oc.length - 3) : '') + '</span>');
     if (colors.length) c.push('<span class="badge">สี ' + esc(colors.map(function (cl) { return DB.metalOf(x).indexOf(cl) >= 0 ? cl + ' (เมทัลโค้ท)' : cl; }).join(', ')) + '</span>');
     if (imgs.length > 1) c.push('<span class="badge">' + imgs.length + ' รูป</span>');
     if (s.partsCategoryOptions && x.partsCategory) c.push('<span class="badge">' + esc(DB.partsLabel(x.partsCategory)) + '</span>');
@@ -410,7 +421,8 @@
       if (editing) {
         Array.prototype.forEach.call(form.elements, function (el) {
           if (!el.name) return;
-          if (el.name === 'productCodes') { el.value = JSON.stringify(DB.codesOf(x)); return; }
+          if (el.name === 'productCodes') { el.value = JSON.stringify(s.col === 'beys' ? DB.otherCodes(x) : DB.codesOf(x)); return; }
+          if (el.name === 'mainCode') { el.value = DB.mainOf(x); return; }
           if (el.name === 'colors') { el.value = JSON.stringify(DB.colorsOf(x)); return; }
           if (el.name === 'metalColors') { el.value = JSON.stringify(DB.metalOf(x).filter(function (c) { return DB.colorsOf(x).indexOf(c) >= 0; })); return; }
           if (el.type === 'checkbox') { el.checked = !!x[el.name]; return; }
@@ -428,10 +440,14 @@
       var cp = form.querySelector('[data-codepick]');
       if (cp) initCodePick(cp, master, function () { o.close(); current = SECTIONS.beys; drawTabs(); drawCurrent(); });
       var im = form.querySelector('[data-imgs]');
-      var curList = function (n) { var el = form.elements[n]; return el ? jparse(el.value) : []; };
+      var curList = function (n) {
+        var el = form.elements[n], l = el ? jparse(el.value) : [];
+        if (n === 'productCodes' && s.col === 'beys') return allCodes(form, l);
+        return l;
+      };
       if (im) initImages(im, imgState, recheck, 0, { colors: function () { return curList('colors'); }, codes: function () { return curList('productCodes'); } });
       syncSpin();
-      form.addEventListener('input', function (e) { if (im && (e.target.name === 'colors' || e.target.name === 'productCodes')) im._redraw(); recheck(); }); form.addEventListener('change', recheck);
+      form.addEventListener('input', function (e) { if (e.target.name === 'mainCode') e.target.value = e.target.value.toUpperCase(); if (im && (e.target.name === 'colors' || e.target.name === 'productCodes' || e.target.name === 'mainCode')) im._redraw(); recheck(); }); form.addEventListener('change', recheck);
       var first = form.querySelector('input[name="name"]'); if (first) first.focus();
       form.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -440,6 +456,7 @@
         var d = {}; new FormData(form).forEach(function (v, k) { if (k !== 'metalCoat') d[k] = v; });
         if ('metalColors' in d) d.metalColors = jparse(d.metalColors);
         if ('productCodes' in d) d.productCodes = jparse(d.productCodes);
+        if (s.col === 'beys') { d.mainCode = String(d.mainCode || '').trim().toUpperCase(); d.productCodes = allCodes(form, d.productCodes); }
         if ('colors' in d) d.colors = jparse(d.colors);
         busy(o.submitBtn, true, 'กำลังบันทึก…');
         var gallery = [];

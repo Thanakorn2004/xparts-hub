@@ -114,8 +114,25 @@ window.initCatalog = function (colName, opts) {
       : DB.empty(opts.emptyMsg || 'ยังไม่มีข้อมูล — ผู้ดูแลเพิ่มได้จากหน้าระบบจัดการ');
   }
 
+  // ?code=BX-01 (from a part's popup): show and open the box that owns that product code.
+  var wantCode = colName === 'beys' ? (params.get('code') || '').trim() : '', jumped = false;
+  function jumpToCode() {
+    if (!wantCode || jumped) return; jumped = true;
+    var up = wantCode.toUpperCase();
+    var hit = rows.filter(function (x) { return DB.codesOf(x).some(function (c) { return c.toUpperCase() === up; }); })[0];
+    var note = document.createElement('div'); note.className = 'note'; note.style.marginTop = '16px';
+    if (!hit) { note.innerHTML = 'ไม่พบกล่องเบย์ที่มีรหัสสินค้า <b>' + esc(wantCode) + '</b> (ผู้ดูแลอาจลบรหัสนี้ไปแล้ว)'; toolbar.parentNode.insertBefore(note, toolbar); return; }
+    var main = DB.mainOf(hit);
+    note.innerHTML = 'รหัสสินค้า <b>' + esc(wantCode) + '</b> อยู่ในกล่อง <b>' + esc(hit.name) + '</b>' + (main ? ' (รหัสหลัก <b>' + esc(main) + '</b>)' : '') + ' · <a href="beyblades.html">ดูเบย์ทั้งหมด</a>';
+    toolbar.parentNode.insertBefore(note, toolbar);
+    state.q = ''; state.type = 'ALL'; draw();
+    var el = grid.querySelector('[data-id="' + String(hit.id).replace(/"/g, '') + '"]');
+    if (el) { el.classList.add('card--flash'); el.scrollIntoView({ block: 'center' }); setTimeout(function () { el.classList.remove('card--flash'); }, 3500); }
+    DB.open(hit);
+  }
+
   function load() {
-    return DB.col(colName).all().then(function (r) { rows = r; loaded = true; draw(); })
+    return DB.col(colName).all().then(function (r) { rows = r; loaded = true; draw(); jumpToCode(); })
       .catch(function () {
         grid.innerHTML = '<div class="empty"><h3>โหลดข้อมูลไม่สำเร็จ</h3><p>ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง</p><p style="margin-top:14px"><button type="button" class="btn btn--primary btn--sm" id="retry-load">ลองใหม่</button></p></div>';
         var rb = document.getElementById('retry-load');

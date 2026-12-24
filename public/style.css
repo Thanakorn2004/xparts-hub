@@ -294,3 +294,13 @@ main.container { padding-top: 32px; padding-bottom: 72px; }
 .chip--pick { min-height: 36px; padding: 4px 14px; font-size: 14px; margin: 0 6px 6px 0; }
 .chip--pick[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .chip--pick:disabled { opacity: .5; cursor: not-allowed; }
+
+/* main product code + links from parts to their box */
+.badge--code{background:#0f172a;color:#caff04;border-color:#0f172a;font-weight:700}
+.modal__main{display:inline-block;background:#0f172a;color:#caff04;padding:2px 12px;border-radius:999px;font-size:1.05rem;letter-spacing:.02em}
+.codeitem{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 10px 8px 0}
+.chip-link{font-size:.85rem;font-weight:600;color:#1d4ed8;text-decoration:underline;text-underline-offset:2px}
+.chip-link:hover,.chip-link:focus-visible{color:#0f172a}
+.card--flash{animation:cardflash 1.1s ease-in-out 3;outline:3px solid #caff04;outline-offset:2px}
+@keyframes cardflash{50%{box-shadow:0 0 0 8px rgba(202,255,4,.45)}}
+@media (prefers-reduced-motion:reduce){.card--flash{animation:none}}

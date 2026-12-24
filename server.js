@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 3000;
 // Bump this string whenever server.js changes - lets you confirm from the
 // browser (GET /api/version) that the file actually running on Render is
 // the one you just uploaded, instead of guessing after a restart.
-const APP_VERSION = '2026-12-20.11-color-gallery';
+const APP_VERSION = '2026-12-24.12-main-code';
 
 // ---------- MongoDB Atlas connection ----------
 // Set MONGODB_URI in your environment (locally in a .env file loaded some
@@ -395,6 +395,12 @@ function galleryList(v) {
 function rowImages(r) { return strList(r && r.images && r.images.length ? r.images : (r && r.image ? [r.image] : [])); }
 async function deleteRowImages(r) { for (const u of rowImages(r)) await deleteGridfsImage(u); }
 const PART_COLS = { beys: 1, blades: 1, ratchets: 1, bits: 1 };
+// put the main code first and drop case-insensitive duplicates
+function withMain(main, codes) {
+  const out = [], seen = {};
+  [main].concat(codes || []).forEach(c => { const t = String(c || '').trim(); if (t && !seen[t.toUpperCase()]) { seen[t.toUpperCase()] = 1; out.push(t); } });
+  return out;
+}
 
 /* ---------- version, backup & restore (must come before /api/:col) ---------- */
 app.get('/api/version', ah(async (req, res) => {
@@ -458,7 +464,10 @@ app.post('/api/:col', validCol, requireAuth, ah(async (req, res) => {
   if (BLOCK_CARD_COLS[colName]) {
     if (b.sectionId == null || b.sectionId === '') return res.status(400).json({ error: 'sectionId is required' });
   }
-  const productCodes = strList(b.productCodes !== undefined ? b.productCodes : b.productCode);
+  let productCodes = strList(b.productCodes !== undefined ? b.productCodes : b.productCode);
+  // A boxed Beyblade has one MAIN product code (shown first); other codes are extras.
+  const mainCode = colName === 'beys' ? (String(b.mainCode || '').trim().toUpperCase() || (productCodes[0] || '').toUpperCase()) : '';
+  if (colName === 'beys' && mainCode) productCodes = withMain(mainCode, productCodes);
   const colors = strList(b.colors !== undefined ? b.colors : b.color);
   const gallery = b.gallery !== undefined ? galleryList(b.gallery) : strList(b.images !== undefined ? b.images : b.image).map(u => ({ url: u, color: '', code: '' }));
   const images = gallery.map(g => g.url);
@@ -468,7 +477,7 @@ app.post('/api/:col', validCol, requireAuth, ah(async (req, res) => {
     const miss = [];
     if (!name) miss.push('ชื่อ');
     if (!(Number(b.weight) > 0)) miss.push('น้ำหนัก');
-    if (!productCodes.length) miss.push('รหัสสินค้า');
+    if (!productCodes.length) miss.push(colName === 'beys' ? 'รหัสสินค้าหลัก' : 'รหัสสินค้า');
     if (!colors.length) miss.push('สี');
     if (!images.length) miss.push('รูปภาพ');
     else if (b.gallery !== undefined) {
@@ -491,6 +500,7 @@ app.post('/api/:col', validCol, requireAuth, ah(async (req, res) => {
     sectionId: b.sectionId === '' || b.sectionId == null ? null : Number(b.sectionId),
     productCode: productCodes.join(', '),
     productCodes: productCodes,
+    ...(colName === 'beys' ? { mainCode: mainCode } : {}),
     color: colors.join(', '),
     colors: colors,
     metalCoat: metalColors ? metalColors.length > 0 : !!b.metalCoat,
@@ -520,6 +530,12 @@ app.put('/api/:col/:id', validCol, requireAuth, ah(async (req, res) => {
   if ('description' in b) patch.description = str('description');
   if ('productCodes' in b) { const l = strList(b.productCodes); patch.productCodes = l; patch.productCode = l.join(', '); }
   else if ('productCode' in b) { const l = strList(b.productCode); patch.productCodes = l; patch.productCode = l.join(', '); }
+  if (colName === 'beys' && ('mainCode' in b || 'productCodes' in b)) {
+    const cur = patch.productCodes || strList(existing.productCodes !== undefined ? existing.productCodes : existing.productCode);
+    const main = ('mainCode' in b ? str('mainCode') : String(existing.mainCode || '')).toUpperCase() || (cur[0] || '').toUpperCase();
+    if (!main) return res.status(400).json({ error: 'กรอกข้อมูลไม่ครบ: รหัสสินค้าหลัก' });
+    patch.mainCode = main; patch.productCodes = withMain(main, cur); patch.productCode = patch.productCodes.join(', ');
+  }
   if ('colors' in b) { const l = strList(b.colors); patch.colors = l; patch.color = l.join(', '); }
   else if ('color' in b) { const l = strList(b.color); patch.colors = l; patch.color = l.join(', '); }
   if ('partsCategory' in b) patch.partsCategory = str('partsCategory');
