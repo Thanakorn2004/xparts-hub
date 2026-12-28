@@ -131,18 +131,20 @@ window.XPartsDB = (function () {
   // Cards keep their record in a small registry so the popup can show everything.
   var REG = {}, regN = 0;
   function colorText(x, c) { return c + (metalOf(x).indexOf(c) >= 0 ? ' (เมทัลโค้ท)' : ''); }
+  // same, but the Metal Coat word is marked with a metallic tag (HTML)
+  function colorHtml(x, c) { return esc(c) + (metalOf(x).indexOf(c) >= 0 ? ' <span class="mc">เมทัลโค้ท</span>' : ''); }
   function capText(g) { return g ? [g.color ? 'สี ' + g.color : '', g.code ? 'รหัส ' + g.code : ''].filter(Boolean).join(' · ') : ''; }
   function card(x, badge) {
     var key = 'k' + (++regN); REG[key] = x;
     var rows = [];
-    function add(label, val) { if (val !== undefined && val !== null && String(val).trim() !== '') rows.push([label, val]); }
+    function add(label, val, raw) { if (val !== undefined && val !== null && String(val).trim() !== '') rows.push([label, val, raw]); }
     var codes = codesOf(x), colors = colorsOf(x), gal = galleryOf(x);
     add('น้ำหนัก (Weight)', x.weight ? x.weight + ' g' : '');
     if (x._bey) { add('รหัสสินค้าหลัก (Main code)', mainOf(x)); add('รหัสอื่นของกล่องนี้', otherCodes(x).join(', ')); }
     else add('รหัสสินค้า (Code)', codes.join(', '));
-    add('สี (Color)', colors.map(function (c) { return colorText(x, c); }).join(', '));
+    if (!x._bey) add('สี (Color)', colors.map(function (c) { return colorHtml(x, c); }).join(', '), true);
     add('คะแนน (Points)', x.points);
-    var details = rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('');
+    var details = rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + (r[2] ? r[1] : esc(r[1])) + '</dd></div>'; }).join('');
     var b = badge || x.type;
     var tags = (x._bey && mainOf(x) ? '<span class="badge badge--code" title="รหัสสินค้าหลักของกล่องนี้">รหัสหลัก ' + esc(mainOf(x)) + '</span>' : '') + (b ? typeBadge(b) : '');
     var dots = gal.length > 1 ? '<span class="card__dots" aria-hidden="true">' + gal.map(function (_, i) { return '<i' + (i === 0 ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
@@ -200,14 +202,15 @@ window.XPartsDB = (function () {
     function row(l, v) { return v ? '<div class="modal__row"><dt>' + esc(l) + '</dt><dd>' + v + '</dd></div>' : ''; }
     var colorChips = colors.map(function (c) {
       var has = gal.some(function (g) { return g.color === c; });
-      return '<button type="button" class="chip chip--pick" data-color="' + esc(c) + '"' + (has ? '' : ' disabled title="ยังไม่มีรูปสีนี้"') + '>' + esc(colorText(x, c)) + '</button>';
+      return '<button type="button" class="chip chip--pick" data-color="' + esc(c) + '"' + (has ? '' : ' disabled title="ยังไม่มีรูปสีนี้"') + '>' + colorHtml(x, c) + '</button>';
     }).join(' ');
     function codeChips() {
       return codes.map(function (c) {
         var has = gal.some(function (g) { return g.code && g.code.toUpperCase() === c.toUpperCase(); }), n = names[c.toUpperCase()];
         var star = x._bey && c.toUpperCase() === mainOf(x).toUpperCase() ? ' <small>★ หลัก</small>' : '';
-        var link = !x._bey && n ? '<a class="chip-link" href="beyblades.html?code=' + encodeURIComponent(c) + '" title="เปิดหน้ากล่องเบย์ที่มีรหัส ' + esc(c) + '">กล่อง ' + esc(n.name) + (n.main && !n.isMain ? ' (หลัก ' + esc(n.main) + ')' : '') + ' ›</a>' : '';
-        return '<span class="codeitem"><button type="button" class="chip chip--pick" data-code="' + esc(c) + '"' + (has ? '' : ' disabled title="ยังไม่มีรูปของรหัสนี้"') + '>' + esc(c) + star + '</button>' + link + '</span>';
+        // on a part: the code itself is the link to the box that owns it
+        if (!x._bey && n) return '<a class="chip chip--pick chip--box" href="beyblades.html?code=' + encodeURIComponent(c) + '" title="ไปที่กล่อง ' + esc(n.name) + (n.main ? ' (รหัสหลัก ' + esc(n.main) + ')' : '') + '">' + esc(c) + ' <small>· ' + esc(n.name) + '</small> <span aria-hidden="true">›</span></a>';
+        return '<button type="button" class="chip chip--pick" data-code="' + esc(c) + '"' + (has ? '' : ' disabled title="ยังไม่มีรูปของรหัสนี้"') + '>' + esc(c) + star + '</button>';
       }).join(' ');
     }
     var gallery = gal.length
@@ -223,9 +226,9 @@ window.XPartsDB = (function () {
       row('หมวดชิ้นส่วน (Parts)', x.partsCategory ? esc(partsLabel(x.partsCategory)) : '') +
       (x.partsCategory !== 'Lock Chip' ? row('ทิศทางหมุน (Spin)', x.spin ? esc(SPIN_TH[x.spin] || x.spin) : '') : '') +
       row('คะแนน (Points)', x.points != null && x.points !== '' ? esc(x.points) : '') +
-      row('สีที่มี (' + colors.length + ') — กดเพื่อดูรูปสีนั้น', '<span id="md-colors">' + colorChips + '</span>') +
+      (x._bey ? '' : row('สีที่มี (' + colors.length + ') — กดเพื่อดูรูปสีนั้น', '<span id="md-colors">' + colorChips + '</span>')) +
       (x._bey ? row('รหัสสินค้าหลัก (Main code)', '<b class="modal__main">' + esc(mainOf(x)) + '</b>') : '') +
-      row((x._bey ? 'รหัสสินค้าทั้งหมดของกล่องนี้' : 'รหัสสินค้า') + ' (' + codes.length + ') — กดเพื่อดูรูปของรหัสนั้น' + (x._bey ? '' : ' หรือกดลิงก์ไปที่หน้ากล่อง'), '<span id="md-codes">' + codeChips() + '</span>') +
+      row((x._bey ? 'รหัสสินค้าทั้งหมดของกล่องนี้ (' + codes.length + ') — กดเพื่อดูรูปของรหัสนั้น' : 'รหัสสินค้าที่มีชิ้นส่วนนี้อยู่ (' + codes.length + ') — กดที่รหัสเพื่อไปหน้ากล่อง'), '<span id="md-codes">' + codeChips() + '</span>') +
       '</dl></div></div>';
     function mark() {
       var g = gal[idx] || {};
@@ -237,7 +240,7 @@ window.XPartsDB = (function () {
       idx = (i + gal.length) % gal.length;
       ov.querySelector('#md-main').src = gal[idx].url;
       var g = gal[idx], n = (names[(g.code || '').toUpperCase()] || {}).name;
-      ov.querySelector('#md-cap').innerHTML = '<b>รูปนี้:</b> ' + (g.color ? 'สี ' + esc(colorText(x, g.color)) : 'ไม่ระบุสี') + ' · ' + (g.code ? 'รหัสสินค้า ' + esc(g.code) + (n && n !== x.name ? ' (' + esc(n) + ')' : '') : 'ไม่ระบุรหัส');
+      ov.querySelector('#md-cap').innerHTML = '<b>รูปนี้:</b> ' + (x._bey ? '' : (g.color ? 'สี ' + colorHtml(x, g.color) : 'ไม่ระบุสี') + ' · ') + (g.code ? 'รหัสสินค้า ' + esc(g.code) + (n && n !== x.name ? ' (' + esc(n) + ')' : '') : 'ไม่ระบุรหัส');
       var c = ov.querySelector('#md-count'); if (c) c.textContent = (idx + 1) + ' / ' + gal.length;
       ov.querySelectorAll('.modal__thumbs button').forEach(function (b, k) { b.setAttribute('aria-current', k === idx ? 'true' : 'false'); });
       mark();
@@ -282,5 +285,5 @@ window.XPartsDB = (function () {
 
   return { col: col, placeholder: PLACEHOLDER, esc: esc, card: card, empty: empty, skeletons: skeletons, list: list,
            typeLabel: typeLabel, typeBadge: typeBadge, partsLabel: partsLabel, spinLabel: function (s) { return SPIN_TH[s] || s; },
-           imgsOf: imgsOf, colorsOf: colorsOf, codesOf: codesOf, galleryOf: galleryOf, metalOf: metalOf, mainOf: mainOf, otherCodes: otherCodes, open: openDetail };
+           imgsOf: imgsOf, colorsOf: colorsOf, codesOf: codesOf, galleryOf: galleryOf, metalOf: metalOf, colorHtml: colorHtml, mainOf: mainOf, otherCodes: otherCodes, open: openDetail };
 })();

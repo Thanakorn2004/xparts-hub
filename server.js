@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 3000;
 // Bump this string whenever server.js changes - lets you confirm from the
 // browser (GET /api/version) that the file actually running on Render is
 // the one you just uploaded, instead of guessing after a restart.
-const APP_VERSION = '2026-12-24.12-main-code';
+const APP_VERSION = '2026-12-29.13-box-no-color';
 
 // ---------- MongoDB Atlas connection ----------
 // Set MONGODB_URI in your environment (locally in a .env file loaded some
@@ -478,11 +478,11 @@ app.post('/api/:col', validCol, requireAuth, ah(async (req, res) => {
     if (!name) miss.push('ชื่อ');
     if (!(Number(b.weight) > 0)) miss.push('น้ำหนัก');
     if (!productCodes.length) miss.push(colName === 'beys' ? 'รหัสสินค้าหลัก' : 'รหัสสินค้า');
-    if (!colors.length) miss.push('สี');
+    if (colName !== 'beys' && !colors.length) miss.push('สี'); // a boxed Beyblade has no color of its own
     if (!images.length) miss.push('รูปภาพ');
     else if (b.gallery !== undefined) {
       const up = productCodes.map(c => c.toUpperCase());
-      if (gallery.some(g => !g.color || colors.indexOf(g.color) < 0 || !g.code || up.indexOf(g.code.toUpperCase()) < 0)) miss.push('สีและรหัสสินค้าของรูปแต่ละรูป');
+      if (gallery.some(g => (colName !== 'beys' && (!g.color || colors.indexOf(g.color) < 0)) || !g.code || up.indexOf(g.code.toUpperCase()) < 0)) miss.push(colName === 'beys' ? 'รหัสสินค้าของรูปแต่ละรูป' : 'สีและรหัสสินค้าของรูปแต่ละรูป');
     }
     if (miss.length) return res.status(400).json({ error: 'กรอกข้อมูลไม่ครบ: ' + miss.join(', ') });
   }

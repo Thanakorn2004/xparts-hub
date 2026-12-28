@@ -13,7 +13,7 @@
     { title: 'ระบบ', items: ['admins', 'backup'] }
   ];
   var SECTIONS = {
-    beys: { col: 'beys', kind: 'full', th: 'เบย์เบลด', en: 'Beyblade', one: 'เบย์เบลด', help: 'เบย์เบลดที่ประกอบเสร็จแล้ว (Blade + Ratchet + Bit) เช่น Dran Sword 3-60F', hint: 'เช่น Dran Sword 3-60F', hasProductCode: true, hasColor: true, hasMetalCoat: true, hasSpin: true },
+    beys: { col: 'beys', kind: 'full', th: 'เบย์เบลด', en: 'Beyblade', one: 'เบย์เบลด', help: 'เบย์เบลดที่ประกอบเสร็จแล้ว (Blade + Ratchet + Bit) เช่น Dran Sword 3-60F', hint: 'เช่น Dran Sword 3-60F', hasProductCode: true, hasColor: false, hasMetalCoat: false, hasSpin: true },
     blades: { col: 'blades', kind: 'full', th: 'ใบมีด', en: 'Blade', one: 'ใบมีด', help: 'ชิ้นส่วนบนสุดที่ใช้ปะทะคู่ต่อสู้', hint: 'เช่น Dran Sword', hasProductCode: true, hasColor: true, hasMetalCoat: true, hasSpin: true,
       partsCategoryOptions: ['Blade', 'Ratchet-Integrated Blade', 'Lock Chip', 'Main Blade', 'Over Blade', 'Metal Blade', 'Assist Blade'] },
     ratchets: { col: 'ratchets', kind: 'basic', th: 'แกนกลาง', en: 'Ratchet', one: 'แกนกลาง', help: 'ชิ้นส่วนตรงกลาง เช่น 3-60 (3 ก้าม สูง 6.0 มม.)', hint: 'เช่น 3-60', hasProductCode: true, hasColor: true },
@@ -286,9 +286,9 @@
     if (s.hasSpin && val('partsCategory') !== 'Lock Chip' && !val('spin')) errs.spin = 'กรุณาเลือกทิศทางหมุน';
     if (s.col === 'beys') { if (!val('mainCode')) errs.mainCode = 'กรุณากรอกรหัสสินค้าหลักของกล่องนี้ เช่น BX-01'; }
     else if (!jparse(val('productCodes')).length) errs.productCodes = 'กรุณาเลือกรหัสสินค้าอย่างน้อย 1 รหัส';
-    if (!jparse(val('colors')).length) errs.colors = 'กรุณาเพิ่มสีอย่างน้อย 1 สี';
+    if (s.col !== 'beys' && !jparse(val('colors')).length) errs.colors = 'กรุณาเพิ่มสีอย่างน้อย 1 สี';
     if (!imgState.length) errs.images = 'กรุณาเพิ่มรูปภาพอย่างน้อย 1 รูป';
-    else if (imgState.some(function (it) { return !it.color || !it.code; })) errs.images = 'กรุณาเลือก "สี" และ "รหัสสินค้า" ให้ครบทุกรูป (รูปแต่ละรูปต้องบอกว่าเป็นสีอะไร มาจากรหัสไหน)';
+    else if (imgState.some(function (it) { return (s.col !== 'beys' && !it.color) || !it.code; })) errs.images = s.col === 'beys' ? 'กรุณาเลือก "รหัสสินค้า" ให้ครบทุกรูป (รูปแต่ละรูปต้องบอกว่ามาจากรหัสไหน)' : 'กรุณาเลือก "สี" และ "รหัสสินค้า" ให้ครบทุกรูป (รูปแต่ละรูปต้องบอกว่าเป็นสีอะไร มาจากรหัสไหน)';
     return errs;
   }
   function showErrs(scope, errs, focus) {
@@ -323,12 +323,12 @@
       var g2 = fld('f-weight', 'น้ำหนัก (Weight) หน่วยกรัม', '<input id="f-weight" name="weight" type="number" min="0" step="0.01" class="input" inputmode="decimal" placeholder="เช่น 35.2">', 'weight', true);
       if (s.hasSpin) g2 += '<div data-spin-field>' + fld('f-spin', 'ทิศทางหมุน (Spin)', '<select id="f-spin" name="spin" class="select"><option value="">— เลือก —</option><option value="Right">ขวา (Right)</option><option value="Left">ซ้าย (Left)</option></select>', 'spin', true) + '</div>';
       out += '<fieldset class="adm-fs"><legend>สเปก</legend>' + g2 + '</fieldset>';
-      out += '<fieldset class="adm-fs"><legend>รหัสสินค้า (Product Code) และสี</legend>' +
+      out += '<fieldset class="adm-fs"><legend>' + (isBey ? 'รหัสสินค้า (Product Code)' : 'รหัสสินค้า (Product Code) และสี') + '</legend>' +
         (isBey ? fld('f-main', 'รหัสสินค้าหลักของกล่อง (Main code)', '<input id="f-main" name="mainCode" maxlength="40" class="input" placeholder="เช่น BX-01" autocomplete="off" style="text-transform:uppercase">', 'mainCode', true, 'รหัสหลักที่ติดอยู่บนกล่องเบย์นี้ — จะแสดงเด่นๆ บนการ์ดและป๊อปอัป') : '') +
         fld('', isBey ? 'รหัสสินค้าอื่นของกล่องนี้ (ถ้ามี)' : 'รหัสสินค้า', isBey ? tagsHtml('productCodes', 'พิมพ์รหัสอื่น เช่น BX-01-2 แล้วกด Enter') : codePickHtml(), 'productCodes', !isBey,
           isBey ? 'ไม่บังคับ — รหัสทั้งหมด (หลัก + อื่นๆ) จะเป็นตัวเลือกให้ ใบมีด / แกนกลาง / ปลายแกน นำไปเลือก คลิกรหัสที่ชิ้นส่วนแล้วจะลิงก์มาที่กล่องนี้ — ลบรหัสแล้วจะถูกเอาออกจากชิ้นส่วนด้วย' : 'เลือกได้หลายรหัส (ชิ้นส่วนเดียวอยู่ได้หลายกล่อง) รายการรหัสมาจากหน้า "เบย์เบลด" ถ้าไม่มีรหัสที่ต้องการให้ไปเพิ่มที่หน้านั้นก่อน') +
-        fld('', 'สี (Color)', tagsHtml('colors', 'พิมพ์สี เช่น แดง แล้วกด Enter', !!s.hasMetalCoat), 'colors', true, 'ใส่ได้หลายสี' + (s.hasMetalCoat ? ' — ติ๊ก "เมทัลโค้ท" ที่สีที่มีเมทัลโค้ท' : '')) + '</fieldset>';
-      out += '<fieldset class="adm-fs"><legend>รูปภาพ</legend>' + fld('', 'รูปภาพ (ใส่ได้หลายรูป — หน้าเว็บจะสลับรูปให้อัตโนมัติ)', imagesHtml(), 'images', true, 'เพิ่มสีและรหัสสินค้าด้านบนก่อน แล้วเลือกให้แต่ละรูปว่าเป็นสีอะไร มาจากรหัสไหน · รูปแรกคือรูปปก') + '</fieldset>';
+        (isBey ? '' : fld('', 'สี (Color)', tagsHtml('colors', 'พิมพ์สี เช่น แดง แล้วกด Enter', !!s.hasMetalCoat), 'colors', true, 'ใส่ได้หลายสี' + (s.hasMetalCoat ? ' — ติ๊ก "เมทัลโค้ท" ที่สีที่มีเมทัลโค้ท' : ''))) + '</fieldset>';
+      out += '<fieldset class="adm-fs"><legend>รูปภาพ</legend>' + fld('', 'รูปภาพ (ใส่ได้หลายรูป — หน้าเว็บจะสลับรูปให้อัตโนมัติ)', imagesHtml(), 'images', true, (isBey ? 'ใส่รหัสสินค้าด้านบนก่อน แล้วเลือกให้แต่ละรูปว่ามาจากรหัสไหน · รูปแรกคือรูปปก' : 'เพิ่มสีและรหัสสินค้าด้านบนก่อน แล้วเลือกให้แต่ละรูปว่าเป็นสีอะไร มาจากรหัสไหน · รูปแรกคือรูปปก')) + '</fieldset>';
       out += '<fieldset class="adm-fs"><legend>รายละเอียด</legend><div class="adm-field"><label for="f-desc">คำอธิบายเพิ่มเติม (ไม่บังคับ)</label><textarea id="f-desc" name="description" rows="3" maxlength="500" class="textarea"></textarea></div></fieldset>';
     }
     return '<p class="adm-tip">ช่องที่มีเครื่องหมาย <b>*</b> ต้องกรอกให้ครบจึงจะบันทึกได้</p>' + out;
@@ -340,7 +340,7 @@
     if (x._bey && DB.mainOf(x)) c.push('<span class="badge badge--code">รหัสหลัก ' + esc(DB.mainOf(x)) + '</span>');
     var oc = x._bey ? DB.otherCodes(x) : codes;
     if (oc.length) c.push('<span class="badge">' + (x._bey ? 'รหัสอื่น ' : 'รหัส ') + esc(oc.slice(0, 3).join(', ')) + (oc.length > 3 ? ' +' + (oc.length - 3) : '') + '</span>');
-    if (colors.length) c.push('<span class="badge">สี ' + esc(colors.map(function (cl) { return DB.metalOf(x).indexOf(cl) >= 0 ? cl + ' (เมทัลโค้ท)' : cl; }).join(', ')) + '</span>');
+    if (colors.length && !x._bey) c.push('<span class="badge">สี ' + esc(colors.map(function (cl) { return DB.metalOf(x).indexOf(cl) >= 0 ? cl + ' (เมทัลโค้ท)' : cl; }).join(', ')) + '</span>');
     if (imgs.length > 1) c.push('<span class="badge">' + imgs.length + ' รูป</span>');
     if (s.partsCategoryOptions && x.partsCategory) c.push('<span class="badge">' + esc(DB.partsLabel(x.partsCategory)) + '</span>');
     if (s.hasSpin && x.spin && x.partsCategory !== 'Lock Chip') c.push('<span class="badge">หมุน' + esc(DB.spinLabel(x.spin)) + '</span>');
@@ -445,7 +445,7 @@
         if (n === 'productCodes' && s.col === 'beys') return allCodes(form, l);
         return l;
       };
-      if (im) initImages(im, imgState, recheck, 0, { colors: function () { return curList('colors'); }, codes: function () { return curList('productCodes'); } });
+      if (im) initImages(im, imgState, recheck, 0, { colors: s.col === 'beys' ? null : function () { return curList('colors'); }, codes: function () { return curList('productCodes'); } });
       syncSpin();
       form.addEventListener('input', function (e) { if (e.target.name === 'mainCode') e.target.value = e.target.value.toUpperCase(); if (im && (e.target.name === 'colors' || e.target.name === 'productCodes' || e.target.name === 'mainCode')) im._redraw(); recheck(); }); form.addEventListener('change', recheck);
       var first = form.querySelector('input[name="name"]'); if (first) first.focus();

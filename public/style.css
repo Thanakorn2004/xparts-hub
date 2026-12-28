@@ -304,3 +304,12 @@ main.container { padding-top: 32px; padding-bottom: 72px; }
 .card--flash{animation:cardflash 1.1s ease-in-out 3;outline:3px solid #caff04;outline-offset:2px}
 @keyframes cardflash{50%{box-shadow:0 0 0 8px rgba(202,255,4,.45)}}
 @media (prefers-reduced-motion:reduce){.card--flash{animation:none}}
+
+/* Metal Coat marker + horizontal product-code chips */
+.mc{display:inline-block;vertical-align:baseline;padding:1px 9px;border-radius:999px;font-size:.78em;font-weight:700;line-height:1.5;color:#1f2937;background:linear-gradient(135deg,#f5e6a8 0%,#d4af37 45%,#f7f1d0 70%,#b8941f 100%);border:1px solid #a8861a;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+#md-codes{display:flex;flex-wrap:wrap;gap:8px}
+#md-codes .chip--pick{margin:0}
+a.chip--pick{text-decoration:none;display:inline-flex;align-items:center;gap:6px;color:inherit}
+a.chip--pick:hover,a.chip--pick:focus-visible{background:var(--ink);color:#fff;border-color:var(--ink)}
+a.chip--pick small{font-weight:500;opacity:.75}
+.chip--pick[aria-pressed="true"] .mc{color:#1f2937}
