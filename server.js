@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 3000;
 // Bump this string whenever server.js changes - lets you confirm from the
 // browser (GET /api/version) that the file actually running on Render is
 // the one you just uploaded, instead of guessing after a restart.
-const APP_VERSION = '2026-12-30.15-import-beys';
+const APP_VERSION = '2026-12-30.16-import-parts';
 
 // ---------- MongoDB Atlas connection ----------
 // Set MONGODB_URI in your environment (locally in a .env file loaded some
@@ -446,7 +446,42 @@ app.post('/api/import-beys', requireAuth, requireSuperAdmin, ah(async (req, res)
     });
     added++;
   }
-  res.json({ ok: true, added, skipped, total: items.length });
+  // ---- split every bey ("Dran Sword 3-60F") into its Blade / Ratchet / Bit and add those too ----
+  const BIT_NAMES = { F: 'Flat', LF: 'Low Flat', R: 'Rush', P: 'Point', O: 'Orb', Q: 'Quake', C: 'Cyclone', GF: 'Gear Flat', FF: 'Free Flat', L: 'Level', LC: 'Low Cyclone',
+    A: 'Accel', V: 'Vortex', LR: 'Low Rush', GR: 'Gear Rush', I: 'Ignition', RA: 'Rubber Accel', J: 'Jolt', UF: 'Under Flat', N: 'Needle', HN: 'High Needle', S: 'Spike',
+    GB: 'Gear Ball', GN: 'Gear Needle', BS: 'Bound Spike' };
+  const blades = new Map(), ratchets = new Map(), bits = new Map();
+  const touch = (map, name, code, extra) => {
+    const k = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!map.has(k)) map.set(k, Object.assign({ name: name, codes: [], types: [], spins: [] }, extra || {}));
+    const m = map.get(k); if (m.codes.indexOf(code) < 0) m.codes.push(code); return m;
+  };
+  for (const it of items) {
+    const code = String(it.mainCode || '').trim().toUpperCase(), full = String(it.name || '').trim(); if (!code || !full) continue;
+    let m = full.match(/^(.+?) ([A-Z]*\d*-\d+)([A-Za-z]+)$/), blade = full, ratchet = '', bit = '';
+    if (m) { blade = m[1]; ratchet = m[2]; bit = m[3]; }
+    else if ((m = full.match(/^(.+) (LF|GF)$/))) { blade = m[1]; bit = m[2]; }
+    const b = touch(blades, blade, code); if (b.types.indexOf(it.type) < 0) b.types.push(it.type); if (b.spins.indexOf(it.spin) < 0) b.spins.push(it.spin);
+    if (ratchet) touch(ratchets, ratchet, code);
+    if (bit) touch(bits, BIT_NAMES[bit] ? bit + ' (' + BIT_NAMES[bit] + ')' : bit, code, { abbr: bit });
+  }
+  const partRow = (extra) => Object.assign({ id: Date.now() + (n++), weight: null, points: null, image: '', images: [], gallery: [], metalColors: [], metalCoat: false,
+    description: '', sectionId: null, color: '', colors: [], partsCategory: '', spin: '', type: '', imported: true, createdAt: new Date().toISOString() }, extra);
+  const addParts = async (colName, map, build) => {
+    const have2 = new Set((await readCol(colName)).map(r => String(r.name || '').toLowerCase().replace(/[^a-z0-9]/g, '')));
+    const haveAbbr = new Set((await readCol(colName)).map(r => String(r.name || '').split(' ')[0].toLowerCase()));
+    let a = 0, sk = 0;
+    for (const m of map.values()) {
+      const k = m.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (have2.has(k) || (m.abbr && haveAbbr.has(m.abbr.toLowerCase()))) { sk++; continue; }
+      await insertRow(colName, partRow(Object.assign({ name: m.name, productCode: m.codes.join(', '), productCodes: m.codes }, build(m)))); a++;
+    }
+    return { added: a, skipped: sk };
+  };
+  const rb = await addParts('blades', blades, m => ({ partsCategory: 'Blade', type: m.types.length === 1 ? m.types[0] : '', spin: m.spins.length === 1 ? m.spins[0] : '' }));
+  const rr = await addParts('ratchets', ratchets, () => ({}));
+  const rt = await addParts('bits', bits, () => ({ partsCategory: 'Bit' }));
+  res.json({ ok: true, added, skipped, total: items.length, blades: rb, ratchets: rr, bits: rt });
 }));
 
 app.post('/api/restore', requireAuth, requireSuperAdmin, ah(async (req, res) => {

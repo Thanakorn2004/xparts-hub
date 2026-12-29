@@ -740,12 +740,12 @@
       (myRole === 'super' ? '<div class="adm-card"><h2>2. กู้คืนจากไฟล์สำรอง</h2><div class="adm-tip warn">ข้อมูลหมวดที่อยู่ในไฟล์จะ<b>ถูกแทนที่ทั้งหมด</b> ส่วนบัญชีผู้ดูแลจะถูกเพิ่ม/อัปเดตตามอีเมล (ไม่ลบใคร)</div>' +
         '<label class="btn btn--ghost" style="cursor:pointer">เลือกไฟล์สำรอง…<input id="restore-file" type="file" accept=".json,application/json" hidden></label></div>' :
         '<div class="adm-tip warn">การกู้คืนข้อมูลทำได้เฉพาะแอดมินหลัก</div>') +
-      (myRole === 'super' ? '<div class="adm-card"><h2>3. นำเข้ารายชื่อเบย์ Beyblade X</h2><p>เพิ่มเบย์สาย Attack และ Defense ที่มีรหัส BX / UX / CX (ชื่อ + สไตล์ + รหัสหลัก + ทิศหมุน) <b>โดยไม่ลบหรือแทนที่ข้อมูลเดิม</b> รายการที่มีอยู่แล้วจะถูกข้าม เบย์ที่นำเข้ายังไม่มีน้ำหนักและรูป — เปิดแก้ไขแล้วกรอกเพิ่มทีหลัง</p><button type="button" class="btn btn--primary" id="import-beys">นำเข้ารายชื่อเบย์</button></div>' : '');
+      (myRole === 'super' ? '<div class="adm-card"><h2>3. นำเข้ารายชื่อเบย์ Beyblade X</h2><p>เพิ่มเบย์สาย Attack และ Defense ที่มีรหัส BX / UX / CX (ชื่อ + สไตล์ + รหัสหลัก + ทิศหมุน) และ<b>แตกเป็นชิ้นส่วนแยก</b> ใบมีด / แกนกลาง / ปลายแกน พร้อมรหัสสินค้าที่ชิ้นส่วนนั้นอยู่ <b>โดยไม่ลบหรือแทนที่ข้อมูลเดิม</b> รายการที่มีอยู่แล้วจะถูกข้าม ทุกอย่างที่นำเข้ายังไม่มีน้ำหนัก/รูป/สี — เปิดแก้ไขแล้วกรอกเพิ่มทีหลัง</p><button type="button" class="btn btn--primary" id="import-beys">นำเข้ารายชื่อเบย์</button></div>' : '');
     var ib = document.getElementById('import-beys');
     if (ib) ib.addEventListener('click', function () {
-      confirmDialog({ title: 'นำเข้ารายชื่อเบย์ Beyblade X ?', message: 'จะเพิ่มเบย์ประมาณ 86 รายการ (ข้ามที่มีอยู่แล้ว) ข้อมูลเดิมไม่ถูกลบ', yes: 'นำเข้า' }).then(function (ok) {
+      confirmDialog({ title: 'นำเข้ารายชื่อเบย์ Beyblade X ?', message: 'จะเพิ่มเบย์ประมาณ 86 รายการ และชิ้นส่วนแยก (ใบมีด แกนกลาง ปลายแกน) ข้ามที่มีอยู่แล้ว ข้อมูลเดิมไม่ถูกลบ', yes: 'นำเข้า' }).then(function (ok) {
         if (!ok) return; busy(ib, true, 'กำลังนำเข้า…');
-        apiFetch('/api/import-beys', { method: 'POST' }).then(function (v) { busy(ib, false); toast('นำเข้าแล้ว ' + v.added + ' รายการ · ข้ามที่มีอยู่แล้ว ' + v.skipped); })
+        apiFetch('/api/import-beys', { method: 'POST' }).then(function (v) { busy(ib, false); toast('นำเข้าแล้ว: เบย์ ' + v.added + ' · ใบมีด ' + (v.blades ? v.blades.added : 0) + ' · แกนกลาง ' + (v.ratchets ? v.ratchets.added : 0) + ' · ปลายแกน ' + (v.bits ? v.bits.added : 0) + ' (ข้ามที่มีอยู่แล้ว)'); })
           .catch(function (er) { busy(ib, false); toast(er.message || 'นำเข้าไม่สำเร็จ', true); });
       });
     });
