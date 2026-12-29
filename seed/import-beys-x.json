@@ -1,0 +1,518 @@
+[
+ {
+  "name": "Dran Sword 3-60F",
+  "type": "ATTACK",
+  "mainCode": "BX-01",
+  "spin": "Right"
+ },
+ {
+  "name": "Hells Scythe 4-80LF",
+  "type": "ATTACK",
+  "mainCode": "BX-14",
+  "spin": "Right"
+ },
+ {
+  "name": "Knight Shield 4-60LF",
+  "type": "ATTACK",
+  "mainCode": "BX-14",
+  "spin": "Right"
+ },
+ {
+  "name": "Shark Edge 3-60LF",
+  "type": "ATTACK",
+  "mainCode": "BX-14",
+  "spin": "Right"
+ },
+ {
+  "name": "Viper Tail 4-60F",
+  "type": "ATTACK",
+  "mainCode": "BX-16",
+  "spin": "Right"
+ },
+ {
+  "name": "Dran Dagger 4-60R",
+  "type": "ATTACK",
+  "mainCode": "BX-20",
+  "spin": "Right"
+ },
+ {
+  "name": "Shark Edge 3-80F",
+  "type": "ATTACK",
+  "mainCode": "BX-20",
+  "spin": "Right"
+ },
+ {
+  "name": "Knight Lance 3-60LF",
+  "type": "ATTACK",
+  "mainCode": "BX-21",
+  "spin": "Right"
+ },
+ {
+  "name": "Phoenix Wing 9-60GF",
+  "type": "ATTACK",
+  "mainCode": "BX-23",
+  "spin": "Right"
+ },
+ {
+  "name": "Dran Dagger 4-70P",
+  "type": "ATTACK",
+  "mainCode": "BX-31",
+  "spin": "Right"
+ },
+ {
+  "name": "Hells Chain 9-80O",
+  "type": "ATTACK",
+  "mainCode": "BX-31",
+  "spin": "Right"
+ },
+ {
+  "name": "Rhino Horn 5-80Q",
+  "type": "ATTACK",
+  "mainCode": "BX-31",
+  "spin": "Right"
+ },
+ {
+  "name": "Shark Edge 1-60Q",
+  "type": "ATTACK",
+  "mainCode": "BX-31",
+  "spin": "Right"
+ },
+ {
+  "name": "Tyranno Beat 4-70Q",
+  "type": "ATTACK",
+  "mainCode": "BX-31",
+  "spin": "Right"
+ },
+ {
+  "name": "Cobalt Dragoon 2-60C",
+  "type": "ATTACK",
+  "mainCode": "BX-34",
+  "spin": "Left"
+ },
+ {
+  "name": "Wizard Rod 1-60R",
+  "type": "ATTACK",
+  "mainCode": "BX-35",
+  "spin": "Right"
+ },
+ {
+  "name": "Bear Scratch 5-60F",
+  "type": "ATTACK",
+  "mainCode": "BX-37",
+  "spin": "Right"
+ },
+ {
+  "name": "Cobalt Drake 9-60R",
+  "type": "ATTACK",
+  "mainCode": "BX-46",
+  "spin": "Right"
+ },
+ {
+  "name": "Cobalt Dragoon 9-80F",
+  "type": "ATTACK",
+  "mainCode": "BX-48",
+  "spin": "Left"
+ },
+ {
+  "name": "Dran Buster 2-80Q",
+  "type": "ATTACK",
+  "mainCode": "BX-48",
+  "spin": "Right"
+ },
+ {
+  "name": "Dran Strike 4-50FF",
+  "type": "ATTACK",
+  "mainCode": "BX-49",
+  "spin": "Right"
+ },
+ {
+  "name": "Wolf Flame D9-65L",
+  "type": "ATTACK",
+  "mainCode": "BX-50",
+  "spin": "Right"
+ },
+ {
+  "name": "Luster Dragoon 6-60LC",
+  "type": "ATTACK",
+  "mainCode": "BX-52",
+  "spin": "Left"
+ },
+ {
+  "name": "Fox Blast R6-70A",
+  "type": "ATTACK",
+  "mainCode": "BX-55",
+  "spin": "Right"
+ },
+ {
+  "name": "Dran Brave S6-60V",
+  "type": "ATTACK",
+  "mainCode": "CX-01",
+  "spin": "Right"
+ },
+ {
+  "name": "Phoenix Rudder 4-70LF",
+  "type": "ATTACK",
+  "mainCode": "CX-05",
+  "spin": "Right"
+ },
+ {
+  "name": "Fox Brush J9-70GR",
+  "type": "ATTACK",
+  "mainCode": "CX-06",
+  "spin": "Right"
+ },
+ {
+  "name": "Pegasus Blast ATr",
+  "type": "ATTACK",
+  "mainCode": "CX-07",
+  "spin": "Right"
+ },
+ {
+  "name": "Cerberus Dark W1-60F",
+  "type": "ATTACK",
+  "mainCode": "CX-08",
+  "spin": "Right"
+ },
+ {
+  "name": "Bahamut Blitz BK1-50I",
+  "type": "ATTACK",
+  "mainCode": "CX-13",
+  "spin": "Right"
+ },
+ {
+  "name": "Unicorn Delta PO1-80GR",
+  "type": "ATTACK",
+  "mainCode": "CX-17",
+  "spin": "Right"
+ },
+ {
+  "name": "Dran Buster 1-60A",
+  "type": "ATTACK",
+  "mainCode": "UX-01",
+  "spin": "Right"
+ },
+ {
+  "name": "Shinobi Shadow 9-60LF",
+  "type": "ATTACK",
+  "mainCode": "UX-05",
+  "spin": "Right"
+ },
+ {
+  "name": "Sphinx Cowl 1-80GF",
+  "type": "ATTACK",
+  "mainCode": "UX-07",
+  "spin": "Right"
+ },
+ {
+  "name": "Samurai Saber 2-70L",
+  "type": "ATTACK",
+  "mainCode": "UX-09",
+  "spin": "Right"
+ },
+ {
+  "name": "Tyranno Beat 1-60RA",
+  "type": "ATTACK",
+  "mainCode": "UX-10",
+  "spin": "Right"
+ },
+ {
+  "name": "Impact Drake 9-60LR",
+  "type": "ATTACK",
+  "mainCode": "UX-11",
+  "spin": "Right"
+ },
+ {
+  "name": "Shinobi Shadow 3-80F",
+  "type": "ATTACK",
+  "mainCode": "UX-12",
+  "spin": "Right"
+ },
+ {
+  "name": "Wyvern Gale 0-80C",
+  "type": "ATTACK",
+  "mainCode": "UX-12",
+  "spin": "Right"
+ },
+ {
+  "name": "Hells Brave J3-60GF",
+  "type": "ATTACK",
+  "mainCode": "UX-15",
+  "spin": "Right"
+ },
+ {
+  "name": "Shark Scale 4-50UF",
+  "type": "ATTACK",
+  "mainCode": "UX-15",
+  "spin": "Right"
+ },
+ {
+  "name": "Tyranno Roar 1-70L",
+  "type": "ATTACK",
+  "mainCode": "UX-15",
+  "spin": "Right"
+ },
+ {
+  "name": "Meteor Dragoon 3-70J",
+  "type": "ATTACK",
+  "mainCode": "UX-17",
+  "spin": "Left"
+ },
+ {
+  "name": "Mummy Curse 4-60C",
+  "type": "ATTACK",
+  "mainCode": "UX-18",
+  "spin": "Right"
+ },
+ {
+  "name": "Weiss Tiger 4-80LR",
+  "type": "ATTACK",
+  "mainCode": "UX-18",
+  "spin": "Right"
+ },
+ {
+  "name": "Glory Valkyrie LF",
+  "type": "ATTACK",
+  "mainCode": "UX-20",
+  "spin": "Right"
+ },
+ {
+  "name": "Silver Wolf 9-70R",
+  "type": "ATTACK",
+  "mainCode": "UX-21",
+  "spin": "Right"
+ },
+ {
+  "name": "Knight Shield 3-80N",
+  "type": "DEFENSE",
+  "mainCode": "BX-04",
+  "spin": "Right"
+ },
+ {
+  "name": "Wizard Arrow 4-60N",
+  "type": "DEFENSE",
+  "mainCode": "BX-08",
+  "spin": "Right"
+ },
+ {
+  "name": "Knight Lance 4-80HN",
+  "type": "DEFENSE",
+  "mainCode": "BX-13",
+  "spin": "Right"
+ },
+ {
+  "name": "Shark Edge 4-80N",
+  "type": "DEFENSE",
+  "mainCode": "BX-14",
+  "spin": "Right"
+ },
+ {
+  "name": "Viper Tail 3-80HN",
+  "type": "DEFENSE",
+  "mainCode": "BX-16",
+  "spin": "Right"
+ },
+ {
+  "name": "Rhino Horn 3-80S",
+  "type": "DEFENSE",
+  "mainCode": "BX-19",
+  "spin": "Right"
+ },
+ {
+  "name": "Wizard Arrow 4-80N",
+  "type": "DEFENSE",
+  "mainCode": "BX-21",
+  "spin": "Right"
+ },
+ {
+  "name": "Knight Lance 4-60GB",
+  "type": "DEFENSE",
+  "mainCode": "BX-24",
+  "spin": "Right"
+ },
+ {
+  "name": "Sphinx Cowl 9-80GN",
+  "type": "DEFENSE",
+  "mainCode": "BX-27",
+  "spin": "Right"
+ },
+ {
+  "name": "Tyranno Beat 3-60S",
+  "type": "DEFENSE",
+  "mainCode": "BX-31",
+  "spin": "Right"
+ },
+ {
+  "name": "Black Shell 4-60D",
+  "type": "DEFENSE",
+  "mainCode": "BX-35",
+  "spin": "Right"
+ },
+ {
+  "name": "Unicorn Sting 3-70D",
+  "type": "DEFENSE",
+  "mainCode": "BX-35",
+  "spin": "Right"
+ },
+ {
+  "name": "Viper Tail 5-70D",
+  "type": "DEFENSE",
+  "mainCode": "BX-35",
+  "spin": "Right"
+ },
+ {
+  "name": "Whale Wave 4-70HN",
+  "type": "DEFENSE",
+  "mainCode": "BX-36",
+  "spin": "Right"
+ },
+ {
+  "name": "Shelter Drake 3-60D",
+  "type": "DEFENSE",
+  "mainCode": "BX-39",
+  "spin": "Right"
+ },
+ {
+  "name": "Tricera Press M-85BS",
+  "type": "DEFENSE",
+  "mainCode": "BX-44",
+  "spin": "Right"
+ },
+ {
+  "name": "Mammoth Tusk 7-60S",
+  "type": "DEFENSE",
+  "mainCode": "BX-48",
+  "spin": "Right"
+ },
+ {
+  "name": "Ghost Circle M-85DS",
+  "type": "DEFENSE",
+  "mainCode": "BX-50",
+  "spin": "Right"
+ },
+ {
+  "name": "Heavens Ring 0-80DS",
+  "type": "DEFENSE",
+  "mainCode": "BX-50",
+  "spin": "Right"
+ },
+ {
+  "name": "Horus Shatter 1-60BS",
+  "type": "DEFENSE",
+  "mainCode": "BX-55",
+  "spin": "Right"
+ },
+ {
+  "name": "Tricera Press 4-60DS",
+  "type": "DEFENSE",
+  "mainCode": "BX-55",
+  "spin": "Right"
+ },
+ {
+  "name": "Perseus Dark B6-80W",
+  "type": "DEFENSE",
+  "mainCode": "CX-03",
+  "spin": "Right"
+ },
+ {
+  "name": "Rhino Reaper C4-55D",
+  "type": "DEFENSE",
+  "mainCode": "CX-05",
+  "spin": "Right"
+ },
+ {
+  "name": "Dran Buster 5-80MN",
+  "type": "DEFENSE",
+  "mainCode": "CX-08",
+  "spin": "Right"
+ },
+ {
+  "name": "Golem Rock M-85HN",
+  "type": "DEFENSE",
+  "mainCode": "CX-11",
+  "spin": "Right"
+ },
+ {
+  "name": "Phoenix Flare Z9-80WW",
+  "type": "DEFENSE",
+  "mainCode": "CX-12",
+  "spin": "Right"
+ },
+ {
+  "name": "Knight Fortress GV8-70UN",
+  "type": "DEFENSE",
+  "mainCode": "CX-14",
+  "spin": "Right"
+ },
+ {
+  "name": "Tyranno Beat 3-60N",
+  "type": "DEFENSE",
+  "mainCode": "CX-17",
+  "spin": "Right"
+ },
+ {
+  "name": "Croco Tread TQ5-50GN",
+  "type": "DEFENSE",
+  "mainCode": "CX-19",
+  "spin": "Right"
+ },
+ {
+  "name": "Shinobi Shadow 1-80MN",
+  "type": "DEFENSE",
+  "mainCode": "UX-05",
+  "spin": "Right"
+ },
+ {
+  "name": "Shinobi Shadow 3-70GP",
+  "type": "DEFENSE",
+  "mainCode": "UX-05",
+  "spin": "Right"
+ },
+ {
+  "name": "Leon Crest 7-60GN",
+  "type": "DEFENSE",
+  "mainCode": "UX-06",
+  "spin": "Right"
+ },
+ {
+  "name": "Wyvern Gale 2-60S",
+  "type": "DEFENSE",
+  "mainCode": "UX-07",
+  "spin": "Right"
+ },
+ {
+  "name": "Knight Mail 3-85BS",
+  "type": "DEFENSE",
+  "mainCode": "UX-10",
+  "spin": "Right"
+ },
+ {
+  "name": "Phoenix Feather 2-60N",
+  "type": "DEFENSE",
+  "mainCode": "UX-12",
+  "spin": "Right"
+ },
+ {
+  "name": "Golem Rock 1-60UN",
+  "type": "DEFENSE",
+  "mainCode": "UX-13",
+  "spin": "Right"
+ },
+ {
+  "name": "Mummy Curse 7-55W",
+  "type": "DEFENSE",
+  "mainCode": "UX-18",
+  "spin": "Right"
+ },
+ {
+  "name": "Pegasus Brush M3-85W",
+  "type": "DEFENSE",
+  "mainCode": "UX-18",
+  "spin": "Right"
+ },
+ {
+  "name": "Vanish Lucifer WW",
+  "type": "DEFENSE",
+  "mainCode": "UX-22",
+  "spin": "Right"
+ }
+]

@@ -365,6 +365,8 @@
     if (oc.length) c.push('<span class="badge">' + (x._bey ? 'รหัสอื่น ' : 'รหัส ') + esc(oc.slice(0, 3).join(', ')) + (oc.length > 3 ? ' +' + (oc.length - 3) : '') + '</span>');
     if (colors.length && !x._bey) c.push('<span class="badge">สี ' + esc(colors.map(function (cl) { return DB.metalOf(x).indexOf(cl) >= 0 ? cl + ' (เมทัลโค้ท)' : cl; }).join(', ')) + '</span>');
     if (imgs.length > 1) c.push('<span class="badge">' + imgs.length + ' รูป</span>');
+    if (!imgs.length && s.kind !== 'name') c.push('<span class="badge badge--warn">ยังไม่มีรูป</span>');
+    if (x.imported && !(x.weight > 0)) c.push('<span class="badge badge--warn">ยังไม่มีน้ำหนัก</span>');
     if (s.partsCategoryOptions && x.partsCategory) c.push('<span class="badge">' + esc(DB.partsLabel(x.partsCategory)) + '</span>');
     if (s.hasSpin && x.spin && x.partsCategory !== 'Lock Chip') c.push('<span class="badge">หมุน' + esc(DB.spinLabel(x.spin)) + '</span>');
     return c.join('');
@@ -737,7 +739,16 @@
       '<div class="adm-card"><h2>1. ดาวน์โหลดข้อมูลสำรอง</h2><p>ได้ไฟล์ .json ที่รวมข้อมูลทุกหมวด (รูปภาพที่อัปโหลดไม่รวมในไฟล์) และบัญชีผู้ดูแลทั้งหมด (เฉพาะแอดมินหลัก — เก็บไฟล์นี้เป็นความลับ) ควรทำก่อนลบหรือแก้ข้อมูลจำนวนมาก</p><a class="btn btn--primary" href="/api/backup" download>ดาวน์โหลดไฟล์สำรอง</a></div>' +
       (myRole === 'super' ? '<div class="adm-card"><h2>2. กู้คืนจากไฟล์สำรอง</h2><div class="adm-tip warn">ข้อมูลหมวดที่อยู่ในไฟล์จะ<b>ถูกแทนที่ทั้งหมด</b> ส่วนบัญชีผู้ดูแลจะถูกเพิ่ม/อัปเดตตามอีเมล (ไม่ลบใคร)</div>' +
         '<label class="btn btn--ghost" style="cursor:pointer">เลือกไฟล์สำรอง…<input id="restore-file" type="file" accept=".json,application/json" hidden></label></div>' :
-        '<div class="adm-tip warn">การกู้คืนข้อมูลทำได้เฉพาะแอดมินหลัก</div>');
+        '<div class="adm-tip warn">การกู้คืนข้อมูลทำได้เฉพาะแอดมินหลัก</div>') +
+      (myRole === 'super' ? '<div class="adm-card"><h2>3. นำเข้ารายชื่อเบย์ Beyblade X</h2><p>เพิ่มเบย์สาย Attack และ Defense ที่มีรหัส BX / UX / CX (ชื่อ + สไตล์ + รหัสหลัก + ทิศหมุน) <b>โดยไม่ลบหรือแทนที่ข้อมูลเดิม</b> รายการที่มีอยู่แล้วจะถูกข้าม เบย์ที่นำเข้ายังไม่มีน้ำหนักและรูป — เปิดแก้ไขแล้วกรอกเพิ่มทีหลัง</p><button type="button" class="btn btn--primary" id="import-beys">นำเข้ารายชื่อเบย์</button></div>' : '');
+    var ib = document.getElementById('import-beys');
+    if (ib) ib.addEventListener('click', function () {
+      confirmDialog({ title: 'นำเข้ารายชื่อเบย์ Beyblade X ?', message: 'จะเพิ่มเบย์ประมาณ 86 รายการ (ข้ามที่มีอยู่แล้ว) ข้อมูลเดิมไม่ถูกลบ', yes: 'นำเข้า' }).then(function (ok) {
+        if (!ok) return; busy(ib, true, 'กำลังนำเข้า…');
+        apiFetch('/api/import-beys', { method: 'POST' }).then(function (v) { busy(ib, false); toast('นำเข้าแล้ว ' + v.added + ' รายการ · ข้ามที่มีอยู่แล้ว ' + v.skipped); })
+          .catch(function (er) { busy(ib, false); toast(er.message || 'นำเข้าไม่สำเร็จ', true); });
+      });
+    });
     var rf = document.getElementById('restore-file');
     if (rf) rf.addEventListener('change', function (e) {
       var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;

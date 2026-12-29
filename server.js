@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 3000;
 // Bump this string whenever server.js changes - lets you confirm from the
 // browser (GET /api/version) that the file actually running on Render is
 // the one you just uploaded, instead of guessing after a restart.
-const APP_VERSION = '2026-12-30.14-code-search';
+const APP_VERSION = '2026-12-30.15-import-beys';
 
 // ---------- MongoDB Atlas connection ----------
 // Set MONGODB_URI in your environment (locally in a .env file loaded some
@@ -419,6 +419,36 @@ app.get('/api/backup', requireAuth, ah(async (req, res) => {
   res.json(out);
 }));
 // Restore from a backup file produced above. Replaces the collections present in the file.
+// Add the bundled Beyblade X list (seed/import-beys-x.json: name, type, main code, spin)
+// WITHOUT touching existing data - anything already there (same name + code) is skipped.
+// Imported rows have no weight and no pictures yet; the admin fills those in by editing.
+app.post('/api/import-beys', requireAuth, requireSuperAdmin, ah(async (req, res) => {
+  const file = path.join(SEED_DIR, 'import-beys-x.json');
+  if (!fs.existsSync(file)) return res.status(404).json({ error: 'ไม่พบไฟล์ข้อมูลนำเข้าบนเซิร์ฟเวอร์' });
+  const items = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const key = (n, c) => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '') + '|' + String(c || '').toUpperCase();
+  const have = {};
+  for (const r of await readCol('beys')) {
+    const codes = strList(r.productCodes !== undefined ? r.productCodes : r.productCode);
+    codes.concat(r.mainCode ? [r.mainCode] : []).forEach(c => { have[key(r.name, c)] = 1; });
+  }
+  let added = 0, skipped = 0, n = 0;
+  for (const it of items) {
+    const main = String(it.mainCode || '').trim().toUpperCase(), name = String(it.name || '').trim();
+    if (!name || !main) continue;
+    if (have[key(name, main)]) { skipped++; continue; }
+    have[key(name, main)] = 1;
+    await insertRow('beys', {
+      id: Date.now() + (n++), name: name, type: String(it.type || '').toUpperCase(), weight: null, points: null,
+      image: '', images: [], gallery: [], metalColors: [], metalCoat: false, description: '', sectionId: null,
+      productCode: main, productCodes: [main], mainCode: main, color: '', colors: [],
+      partsCategory: '', spin: String(it.spin || ''), imported: true, createdAt: new Date().toISOString()
+    });
+    added++;
+  }
+  res.json({ ok: true, added, skipped, total: items.length });
+}));
+
 app.post('/api/restore', requireAuth, requireSuperAdmin, ah(async (req, res) => {
   const cols = req.body && req.body.collections;
   if (!cols || typeof cols !== 'object') return res.status(400).json({ error: 'ไฟล์สำรองไม่ถูกต้อง' });
