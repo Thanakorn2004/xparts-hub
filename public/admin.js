@@ -208,19 +208,42 @@
     });
     draw();
   }
-  function codePickHtml() { return '<div class="adm-pickbox" data-codepick><input type="hidden" name="productCodes" value="[]"><div class="adm-pickbox__list"></div></div>'; }
+  function codePickHtml() { return '<div class="adm-pickbox" data-codepick><input type="hidden" name="productCodes" value="[]"><div class="adm-picksel" aria-live="polite"></div><div class="searchbox adm-picksearch" hidden>' + SEARCH_ICON + '<input type="search" class="input" placeholder="ค้นหารหัสสินค้า หรือชื่อเบย์" aria-label="ค้นหารหัสสินค้า" autocomplete="off"></div><div class="adm-pickbox__list"></div></div>'; }
   function initCodePick(wrap, master, gotoBeys) {
-    var hid = wrap.querySelector('input[type=hidden]'), list = wrap.querySelector('.adm-pickbox__list');
-    var sel = jparse(hid.value), known = {}, items = [];
+    var hid = wrap.querySelector('input[type=hidden]'), list = wrap.querySelector('.adm-pickbox__list'), selBox = wrap.querySelector('.adm-picksel');
+    var search = wrap.querySelector('.adm-picksearch'), sq = search.querySelector('input');
+    var sel = jparse(hid.value), known = {}, items = [], q = '';
     master.forEach(function (m) { known[m.code.toUpperCase()] = 1; items.push(m); });
     sel.forEach(function (c) { if (!known[String(c).toUpperCase()]) items.push({ code: c, bey: '', stray: true }); });
     if (!items.length) { list.innerHTML = '<p class="adm-tip warn">ยังไม่มีรหัสสินค้าในหน้า "เบย์เบลด" — ไปเพิ่มรหัสที่หน้านั้นก่อน แล้วกลับมาเลือกที่นี่</p><button type="button" class="btn btn--ghost btn--sm" data-goto>ไปหน้าเบย์เบลด</button>'; list.querySelector('[data-goto]').addEventListener('click', gotoBeys); return; }
-    list.innerHTML = items.map(function (m) {
-      return '<label class="adm-pick"><input type="checkbox" value="' + esc(m.code) + '"' + (sel.indexOf(m.code) >= 0 ? ' checked' : '') + '><span><b>' + esc(m.code) + '</b>' + (m.bey ? ' <small>' + esc(m.bey) + '</small>' : '') + (m.stray ? ' <small>(ไม่มีในหน้าเบย์เบลดแล้ว)</small>' : '') + '</span></label>';
-    }).join('');
-    list.addEventListener('change', function () {
-      var a = []; list.querySelectorAll('input:checked').forEach(function (c) { a.push(c.value); }); setHidden(hid, a);
+    search.hidden = false;
+    function has(c) { return sel.some(function (z) { return z.toUpperCase() === c.toUpperCase(); }); }
+    function put() { setHidden(hid, sel.slice()); }
+    function drawSel() {
+      selBox.innerHTML = sel.length
+        ? '<span class="adm-picksel__t">เลือกแล้ว ' + sel.length + ' รหัส:</span> ' + sel.map(function (c, i) { return '<span class="adm-selchip"><b>' + esc(c) + '</b><button type="button" data-unsel="' + i + '" aria-label="เอา ' + esc(c) + ' ออก">×</button></span>'; }).join('')
+        : '<span class="adm-picksel__t none">ยังไม่ได้เลือกรหัสสินค้า</span>';
+    }
+    function drawList() {
+      var t = q.trim().toLowerCase();
+      var shown = items.filter(function (m) { return !t || (m.code + ' ' + (m.bey || '')).toLowerCase().indexOf(t) >= 0; });
+      list.innerHTML = shown.length ? shown.map(function (m) {
+        return '<label class="adm-pick' + (has(m.code) ? ' on' : '') + '"><input type="checkbox" value="' + esc(m.code) + '"' + (has(m.code) ? ' checked' : '') + '><span><b>' + esc(m.code) + '</b>' + (m.bey ? ' <small>' + esc(m.bey) + '</small>' : '') + (m.stray ? ' <small>(ไม่มีในหน้าเบย์เบลดแล้ว)</small>' : '') + '</span></label>';
+      }).join('') : '<p class="adm-tip">ไม่พบรหัสที่ค้นหา' + (sel.length ? ' (รหัสที่เลือกไว้ยังอยู่ ดูได้ด้านบน)' : '') + '</p>';
+    }
+    list.addEventListener('change', function (e) {
+      var c = e.target.closest('input[type=checkbox]'); if (!c) return;
+      if (c.checked) { if (!has(c.value)) sel.push(c.value); } else sel = sel.filter(function (z) { return z.toUpperCase() !== c.value.toUpperCase(); });
+      c.closest('.adm-pick').classList.toggle('on', c.checked);
+      put(); drawSel();
     });
+    selBox.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-unsel]'); if (!b) return;
+      sel.splice(+b.getAttribute('data-unsel'), 1); put(); drawSel(); drawList();
+    });
+    sq.addEventListener('input', function () { q = sq.value; drawList(); });
+    sq.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    drawSel(); drawList();
   }
   function imagesHtml() {
     return '<div class="adm-imgs" data-imgs><div class="adm-imgs__list"></div><label class="btn btn--ghost btn--sm adm-imgs__pick">+ เลือกรูปจากเครื่อง<input type="file" accept="image/*" multiple hidden></label></div>';

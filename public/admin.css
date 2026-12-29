@@ -150,3 +150,11 @@ body.admin { background: var(--bg); }
 .adm-imgs__sel .select { min-height: 36px; padding: 4px 8px; font-size: 14px; }
 .adm-imgs__sel .select.need { border-color: var(--danger); }
 .adm-imgs__list { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+/* product-code picker: selected summary + search */
+.adm-picksel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#f7fee7;border:1px solid #d9f99d;border-radius:8px}
+.adm-picksel__t{font-weight:700;font-size:.9rem;color:#365314}.adm-picksel__t.none{color:var(--muted);font-weight:500}
+.adm-selchip{display:inline-flex;align-items:center;gap:4px;background:#0f172a;color:#caff04;border-radius:999px;padding:2px 4px 2px 12px;font-size:.9rem}
+.adm-selchip button{border:0;background:rgba(255,255,255,.15);color:#fff;width:22px;height:22px;border-radius:50%;cursor:pointer;line-height:1}
+.adm-selchip button:hover{background:#dc2626}
+.adm-pick.on{background:#f7fee7}
